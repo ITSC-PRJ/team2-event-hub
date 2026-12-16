@@ -1,0 +1,31 @@
+name: Bug Report
+description: Báo lỗi có đủ thông tin để người khác tái hiện.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      description: Ghi dữ liệu mẫu an toàn và thao tác theo thứ tự.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Kết quả thực tế
+      description: Có thể kèm ảnh hoặc log đã loại secret và dữ liệu cá nhân.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Môi trường
+      description: Hệ điều hành, trình duyệt/runtime nếu có, branch hoặc commit đang kiểm tra.
+    validations:
+      required: true

@@ -1,0 +1,13 @@
+-- Lược đồ cơ sở dữ liệu Supabase của đội.
+-- Đồng bộ file này với `src/types/database.ts` và `docs/design.md`.
+-- Chạy các câu lệnh SQL trong Supabase Dashboard -> SQL Editor.
+
+-- Ví dụ bảng khởi đầu (đội thay bằng bảng thật theo đề bài):
+-- create table if not exists public.items (
+--   id uuid primary key default gen_random_uuid(),
+--   title text not null check (char_length(trim(title)) > 0),
+--   status text not null default 'pending',
+--   created_at timestamptz not null default now()
+-- );
+--
+-- alter table public.items enable row level security;

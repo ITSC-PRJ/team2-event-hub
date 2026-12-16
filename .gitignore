@@ -1,0 +1,35 @@
+# Cấu hình local và secret
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# File hệ điều hành
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# File tạm của trình soạn thảo
+*.swp
+*.swo
+*~
+.vscode/*.log
+
+# Next.js & Node.js
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+next-env.d.ts
+
+# Vercel
+.vercel
+
+# Log
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*

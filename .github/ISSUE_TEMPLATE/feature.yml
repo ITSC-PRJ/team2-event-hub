@@ -1,0 +1,32 @@
+name: Feature
+description: Đề xuất một phần chức năng trong phạm vi đề bài đã được xác nhận.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề và người sử dụng
+      description: Ai gặp vấn đề gì? Liên quan yêu cầu nào trong đề bài?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Phạm vi thực hiện
+      description: Ghi phần dự kiến sửa, Issue cần chờ và dữ liệu đầu vào/đầu ra nếu phần khác sử dụng.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Tiêu chí nghiệm thu
+      description: Viết các kết quả có thể kiểm tra, gồm trường hợp lỗi hoặc dữ liệu trống phù hợp.
+      placeholder: "- [ ] Người dùng có thể ..."
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Cách kiểm tra dự kiến
+    validations:
+      required: true

@@ -1,0 +1,30 @@
+name: Task
+description: Công việc tài liệu, thiết lập, kiểm thử hoặc bàn giao sản phẩm.
+title: "[Task] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Mục tiêu
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước hoặc hướng tiếp cận
+      description: Ghi gợi ý ban đầu và phụ thuộc; không cần giải sẵn công việc.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Tiêu chí hoàn thành
+      placeholder: "- [ ] Có đầu ra kiểm tra được ..."
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Cách kiểm tra
+    validations:
+      required: true
