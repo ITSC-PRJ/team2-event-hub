@@ -166,10 +166,13 @@ export interface ProgressSummary {
   percent: number;
 }
 
-export interface PostReadiness {
+export interface ReadinessResult {
   ready: boolean;
   missingReasons: string[];
 }
+
+export type TaskReadiness = ReadinessResult;
+export type PostReadiness = ReadinessResult;
 
 /** Một thẻ được tính hoàn tất khi đã `approved` và không còn cờ `needs_review`. */
 export function isTaskCompleted(
@@ -211,10 +214,62 @@ export function calculateProgress(
 
 /** Truy vấn ngược "Ai đang chờ mình" từ danh sách task hiện có (không lưu trùng 2 nơi). */
 export function getTaskDependents(taskId: string, allTasks: Task[]): Task[] {
-  return allTasks.filter((task) => task.depends_on.includes(taskId));
+  return allTasks.filter(
+    (task) =>
+      task.id !== taskId &&
+      Array.isArray(task.depends_on) &&
+      task.depends_on.includes(taskId)
+  );
 }
 
-/** Kiểm tra điều kiện "Bài đăng sẵn sàng" kèm danh sách lý do còn thiếu. */
+/**
+ * Kiểm tra điều kiện "Đủ đầu vào" cho thẻ nhận bàn giao (ví dụ thẻ Đăng bài chờ form, caption, poster).
+ * Nếu thẻ có `depends_on` nhưng chưa truyền `allTasks`, trả `ready: false` để tránh báo sẵn sàng sai.
+ */
+export function getTaskReadiness(
+  task: Pick<Task, "id" | "event_id" | "depends_on">,
+  allTasks?: Pick<Task, "id" | "event_id" | "title" | "status" | "needs_review">[]
+): TaskReadiness {
+  const uniqueDeps = Array.from(
+    new Set(Array.isArray(task.depends_on) ? task.depends_on : [])
+  );
+  if (uniqueDeps.length === 0) {
+    return { ready: true, missingReasons: [] };
+  }
+  if (!allTasks) {
+    return {
+      ready: false,
+      missingReasons: ["Chưa đủ dữ liệu để kiểm tra công việc phụ thuộc"],
+    };
+  }
+
+  const byId = new Map(allTasks.map((item) => [item.id, item]));
+  const missingReasons: string[] = [];
+
+  for (const depId of uniqueDeps) {
+    if (depId === task.id) {
+      missingReasons.push("Thẻ không thể tự phụ thuộc vào chính nó");
+      continue;
+    }
+    const dep = byId.get(depId);
+    if (!dep) {
+      missingReasons.push("Không tìm thấy thẻ phụ thuộc");
+    } else if (dep.event_id !== task.event_id) {
+      missingReasons.push("Thẻ phụ thuộc không cùng sự kiện");
+    } else if (dep.status === "approved" && dep.needs_review) {
+      missingReasons.push(`Cần rà soát đầu vào: ${dep.title}`);
+    } else if (!isTaskCompleted(dep)) {
+      missingReasons.push(`Đang chờ: ${dep.title}`);
+    }
+  }
+
+  return {
+    ready: missingReasons.length === 0,
+    missingReasons,
+  };
+}
+
+/** Kiểm tra điều kiện "Bài đăng sẵn sàng" cho thẻ chứa nội dung truyền thông kèm kiểm tra phụ thuộc. */
 export function getPostReadiness(
   task: Task,
   allTasks?: Task[]
@@ -234,18 +289,7 @@ export function getPostReadiness(
     missingReasons.push("Cần rà soát sau khi đổi thông tin sự kiện");
   }
 
-  if (allTasks && task.depends_on.length > 0) {
-    for (const depId of task.depends_on) {
-      const dep = allTasks.find((item) => item.id === depId);
-      if (!dep || !isTaskCompleted(dep)) {
-        missingReasons.push(
-          dep
-            ? `Đang chờ: ${dep.title}`
-            : "Đang chờ thẻ phụ thuộc chưa hoàn thành"
-        );
-      }
-    }
-  }
+  missingReasons.push(...getTaskReadiness(task, allTasks).missingReasons);
 
   return {
     ready: missingReasons.length === 0,
