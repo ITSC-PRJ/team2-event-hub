@@ -34,10 +34,6 @@ export type Panel = {
     | "dueFilter"
     | "share"
     | "save"
-    | "comment"
-    | "revise"
-    | "submit"
-    | "block"
     | "reset";
   id?: string;
 };

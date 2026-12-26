@@ -1,0 +1,118 @@
+.flow dialog.side:has(.handoff) {
+  width:min(100%,590px);
+  background:white;
+  overscroll-behavior:contain;
+}
+.flow .modal-body:has(.handoff){padding:0 23px}
+.flow .handoff{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-height:calc(100dvh - 66px);
+  padding-top:20px;
+  overflow-wrap:anywhere;
+  font-size:13px;
+}
+.flow .handoff .crumb{font-size:12px;color:var(--violet);font-weight:600}
+.flow .handoff h2{font-size:22px;letter-spacing:-.45px;margin:-7px 0 0}
+.flow .handoff fieldset{min-width:0;display:grid;gap:14px;border:0;padding:0;margin:0}
+.flow .handoff .line,.flow .handoff .line>span,.flow .handoff .sectionTitle,.flow .handoff .role-switch,.flow .handoff .switches,.flow .handoff .switches button,.flow .handoff .poster,.flow .handoff .handoff-link{display:flex;align-items:center;gap:7px}
+.flow .handoff .line{flex-wrap:wrap;gap:9px 15px;color:#56627a;font-size:12px}
+.flow .handoff .line svg,.flow .handoff .switches svg{width:15px;height:15px}
+.flow .handoff .role-switch{gap:4px;border-radius:10px;padding:5px;background:#f4f1ff}
+.flow .handoff .role-switch span{flex:1;color:#655398;padding-left:7px;font-size:12px}
+.flow .handoff .role-switch button{color:#665b89;font-weight:600;font-size:12px;padding:6px 12px;border-radius:7px}
+.flow .handoff .role-switch button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #40258a20;color:#6235cb}
+.flow .handoff .switches{gap:17px;border-bottom:1px solid var(--stroke)}
+.flow .handoff .switches button{border-bottom:2px solid transparent;padding:9px 1px;color:#5a6580;font-weight:600;justify-content:center}
+.flow .handoff .switches button[aria-pressed=true]{border-color:var(--violet);color:var(--violet)}
+.flow .handoff .switches small,.flow .handoff .version{background:var(--light);color:var(--violet);padding:2px 7px;font-size:11px;border-radius:6px}
+.flow .handoff .sectionTitle{justify-content:space-between;flex-wrap:wrap}
+.flow .handoff .sectionTitle strong{font-size:14px}
+.flow .handoff .sectionTitle>b{color:var(--violet)}
+.flow .handoff .feedback,.flow .handoff .copyBlock,.flow .handoff .poster,.flow .handoff .checklist{border:1px solid var(--stroke);padding:13px 15px;border-radius:11px}
+.flow .handoff .feedback{background:#faf7ff;border-color:#e3d9fa;color:#533592}
+.flow .handoff .feedback p,.flow .handoff .copyBlock p,.flow .handoff .description,.flow .handoff li{white-space:pre-wrap}
+.flow .handoff .copyBlock b,.flow .handoff .poster small,.flow .handoff .handoff-link small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.flow .handoff .copyBlock p{margin-top:5px;font-size:14px}
+.flow .handoff .handoff-link,.flow .handoff .poster{color:var(--violet);font-weight:600;gap:10px;text-decoration:none;width:100%}
+.flow .handoff .handoff-link span,.flow .handoff .poster span{flex:1;min-width:0}
+.flow .handoff .poster:hover,.flow .handoff .handoff-link:hover{background:#faf9ff}
+.flow .handoff .handoff-link{padding:10px 0;border-bottom:1px solid var(--line)}
+.flow .handoff .handoff-link:last-child{border:none}
+.flow .handoff label{margin-bottom:0}
+.flow .handoff .submission{display:grid;gap:14px}
+.flow .handoff .field{padding:11px 12px;line-height:1.5;border-radius:10px}
+.flow .handoff .field:focus{outline:2px solid #b8a0ff;outline-offset:1px}
+.flow .handoff .hint{font-size:12px}
+.flow .handoff .checklist{padding:4px 13px}
+.flow .handoff .checklist label{display:flex;align-items:center;gap:9px;padding:11px 0;border-bottom:1px solid var(--line);font-weight:500}
+.flow .handoff .checklist label:last-child{border:none}
+.flow .handoff .checklist input:checked+span{color:var(--muted);text-decoration:line-through}
+.flow .handoff .readiness{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:10px;background:#fff5e2;color:#8d4a09}
+.flow .handoff .readiness svg{margin-top:2px}
+.flow .handoff .readiness.done{color:#086c51;background:#e4f8ef}
+.flow .handoff .readiness p{font-size:12px;margin-top:3px}
+.flow .handoff ol{margin-left:6px;border-left:1px solid #e1daf9}
+.flow .handoff li{position:relative;padding:0 0 18px 16px;line-height:1.65}
+.flow .handoff li:before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;background:#875ce5;border-radius:50%;box-shadow:0 0 0 3px #f3efff}
+.flow .handoff .handoffActions{margin-top:auto;background:white;position:sticky;bottom:0;z-index:2;padding:12px 0 calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.flow .handoff .buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.flow .handoff .buttons .btn{margin:0;font-size:13px;min-height:38px;padding-inline:14px}
+.flow .handoffActions p:not(:last-child){margin-bottom:8px}
+.flow .handoff .buttons:empty,.flow .handoffActions:not(:has(p,button)){display:none}
+.flow .handoff .links{gap:18px}
+@media(max-width:540px){
+  .flow .modal-body:has(.handoff){padding-inline:15px}
+  .flow .handoff{gap:12px;padding-top:15px}
+  .flow .handoff h2{font-size:19px}
+  .flow .handoff .switches{gap:8px;justify-content:space-between}
+  .flow .handoff .switches button{gap:4px;font-size:12px}
+  .flow .handoff .buttons .btn{font-size:12px;gap:5px;padding-inline:9px}
+  .flow .handoff .role-switch button{padding-inline:8px}
+}
+@media(max-width:359px){
+  .flow .handoff .switches svg{display:none}
+}
+.flow .handoff .switches{background:white;position:sticky;top:0;z-index:2;justify-content:space-between;gap:5px;padding-top:2px}
+.flow .handoff .switches button{white-space:nowrap;padding:12px 4px}
+.flow .handoff .role-switch{flex-wrap:wrap}
+.flow .handoff .step7{border-left:3px solid #9163ec;background:#f6f4fe;border-radius:3px 10px 10px 3px;padding:11px 14px;color:#523799}
+.flow .handoff .step7 p{color:#535678;margin-top:3px}
+.flow .handoff .tokens7,.flow .handoff .mode7{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.flow .handoff .tokens7 small{width:100%;color:var(--muted);font-size:12px}
+.flow .handoff .tokens7 :is(button,span){color:#6632ce;font-weight:500;background:#f3efff;border-radius:7px;padding:5px 9px;font-size:12px;text-align:left;overflow-wrap:anywhere}
+.flow .handoff .tokens7 button:hover{background:#e5dbff}
+.flow .handoff .mode7{padding:4px;background:#f1f2f8;border-radius:9px;gap:2px}
+.flow .handoff .mode7 button{font-size:12px;color:#56627a;border-radius:6px;padding:6px 10px;display:flex;align-items:center;gap:5px;font-weight:600}
+.flow .handoff .mode7 button[aria-pressed=true]{background:white;color:var(--violet);box-shadow:0 1px 4px #30205a12}
+.flow .handoff .mode7 svg,.flow .handoff summary svg{width:15px;height:15px}
+.flow .handoff .copyBlock summary,.flow .handoff .versions7>summary{cursor:pointer;color:#58409e;font-weight:600;font-size:13px}
+.flow .handoff .copyBlock small{color:#707891}
+.flow .handoff .copyBlock summary svg{display:inline}
+.flow .handoff .versions7 .copyBlock,.flow .handoff .copyBlock :is(small,p,a,details,.links,.tokens7){margin-top:8px}
+.flow .handoff .preview7{background:#fbfaff;line-height:1.7;min-height:128px}
+.flow .handoff .diff7 ins{background:#d6f7e8;color:#006248;text-decoration:none}
+.flow .handoff .diff7 del{background:#ffe6e6;color:#ac3232}
+.flow .handoff .thread7 blockquote{background:#f6f4fe;padding:9px;border-radius:6px;margin:8px 0;font-size:12px}
+.flow .handoff .mention7{display:grid;max-height:155px;overflow:auto;border:1px solid var(--stroke);border-radius:9px}
+.flow .handoff .mention7>*{padding:10px;text-align:left;color:#59439e}
+.flow .handoff .mention7 button:hover{background:#f7f4ff}
+.flow .handoff .links{display:flex;gap:14px;flex-wrap:wrap}
+.flow .handoff fieldset>*{min-width:0}
+.flow .handoff :is(textarea,input,select){scroll-margin-block:65px 130px}
+.flow .handoff .role-switch span{white-space:nowrap}
+.flow .handoff .btn:disabled,.flow .handoff .tokens7 button:disabled{opacity:.53}
+.flow .handoff .buttons .btn{min-height:37px;gap:5px;padding-inline:10px}
+.flow .handoff .buttons .btn:first-child:not(.primary){margin-right:auto}
+@media(max-width:540px){
+ .flow .handoff .switches button{font-size:12px;padding:12px 0}
+ .flow .handoff .switches svg{display:none}
+ .flow .handoff .role-switch span{display:none}
+ .flow .handoff .role-switch button{flex:1;white-space:nowrap;padding-inline:4px}
+ .flow .handoff .buttons .btn{font-size:12px;padding-inline:7px}
+ .flow .handoff .buttons .btn svg{display:none}
+ .flow .handoff .buttons{gap:5px}
+ .flow .handoff .tokens7 button{font-size:11px}
+ .flow .handoff .switches small{display:none}
+}

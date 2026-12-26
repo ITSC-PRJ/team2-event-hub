@@ -2,7 +2,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { canUseInput, groupEvent, localDue, sectionLead } from "../src/lib/mastersheet.ts";
-import { deadline, eventDate, normalize, progressOf, taskLabel } from "../src/lib/event-view.ts";
+import {
+  deadline,
+  eventDate,
+  normalize,
+  progressOf,
+  projectProgress,
+  taskLabel,
+} from "../src/lib/event-view.ts";
+
+test("Server reads exclude downstream completion when a required source is stale or missing", () => {
+  const post = {
+    id: "p",
+    status: "approved",
+    requires_approval: false,
+    depends_on: ["a"],
+    needs_review: false,
+  };
+  const caption = { id: "a", status: "approved", needs_review: true };
+  assert.equal(progressOf(projectProgress([caption, post])).done, 0);
+  assert.equal(progressOf(projectProgress([post])).done, 0);
+  assert.equal(progressOf(projectProgress([{ ...caption, needs_review: false }, post])).done, 2);
+  assert.equal(post.status, "approved");
+});
 
 test("an empty event has no completed tasks", () => {
   assert.deepEqual(progressOf([]), { done: 0, total: 0, percent: 0 });

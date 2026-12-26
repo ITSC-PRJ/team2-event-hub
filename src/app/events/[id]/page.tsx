@@ -17,6 +17,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   return (
     <EventBoard
       key={id}
+      viewerId={result.data.viewerId}
       initial={groupEvent(event, tasks, members)}
       choices={choices.ok ? choices.data : [event]}
     />

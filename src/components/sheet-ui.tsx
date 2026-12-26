@@ -7,11 +7,13 @@ export function Modal({
   children,
   close,
   side = false,
+  locked = false,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   side?: boolean;
+  locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -24,16 +26,19 @@ export function Modal({
       aria-label={title}
       className={side ? "side" : ""}
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!locked) close();
+      }}
       onClick={(e) => {
-        if (e.target !== ref.current) return;
+        if (locked || e.target !== ref.current) return;
         const b = e.currentTarget.getBoundingClientRect();
         if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) close();
       }}
     >
       <div className="modal-head row">
         <h3>{title}</h3>
-        <button className="icon plain" onClick={close} aria-label="Đóng">
+        <button className="icon plain" disabled={locked} onClick={close} aria-label="Đóng">
           <X />
         </button>
       </div>

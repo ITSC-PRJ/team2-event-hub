@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowUpRight,
   CalendarDays,
-  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -27,7 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { complete, deadline, departments, progressOf, taskLabel } from "@/lib/event-view";
 import { assign, dayOf, sectionLead, teams, type Work } from "@/lib/mastersheet";
-import { Bar, Modal } from "@/components/sheet-ui";
+import { Bar } from "@/components/sheet-ui";
 import { toggle, type Sort, type SheetUI } from "@/components/use-sheet";
 
 type Props = { s: SheetUI; t: Work };
@@ -82,7 +81,7 @@ function Owner({ s, t }: Props) {
   );
 }
 
-function Details({ s, t, drawer = false }: Props & { drawer?: boolean }) {
+function Details({ s, t }: Props) {
   const reverse = s.sheet.tasks.filter((r) => r.depends_on?.includes(t.id));
   function link(id: string) {
     const r = s.byId.get(id);
@@ -106,6 +105,8 @@ function Details({ s, t, drawer = false }: Props & { drawer?: boolean }) {
             <input
               type="checkbox"
               checked={c.done}
+              title={s.demo ? undefined : "Mở chi tiết để cập nhật"}
+              disabled={!s.demo || t.status === "approved" || t.status === "in_review"}
               onChange={() =>
                 s.change(t.id, {
                   checklist: t.checklist.map((x, j) => (j === i ? { ...x, done: !x.done } : x)),
@@ -161,142 +162,24 @@ function Details({ s, t, drawer = false }: Props & { drawer?: boolean }) {
           ))}
         {t.review_note && <p>Góp ý · {t.review_note}</p>}
         <p className="muted">{t.history?.at(-1) || "Chưa có lần duyệt nào."}</p>
+        {t.discussion?.slice(-2).map((c) => (
+          <p key={c.id}>
+            {c.author} · {c.body}
+          </p>
+        ))}
         {t.comments?.map((c, i) => (
           <p key={i}>{c}</p>
         ))}
         <div className="links">
-          <button className="btn" onClick={() => s.show({ type: "comment", id: t.id })}>
+          <button className="btn" onClick={() => s.detail(t.id, "discussion")}>
             Trao đổi
           </button>
-          {!drawer && (
-            <button className="btn tint" onClick={() => s.detail(t.id)}>
-              Chi tiết <ArrowUpRight />
-            </button>
-          )}
+          <button className="btn tint" onClick={() => s.detail(t.id)}>
+            Chi tiết <ArrowUpRight />
+          </button>
         </div>
       </div>
     </div>
-  );
-}
-
-function Workflow({ s, t }: Props) {
-  function set(patch: Partial<Work>, message: string) {
-    s.change(t.id, { ...patch, history: [...(t.history ?? []), message] });
-    s.detail();
-    s.tell(message);
-  }
-  const submit = (
-    <button className="btn primary" onClick={() => s.show({ type: "submit", id: t.id })}>
-      Nộp bản mới
-    </button>
-  );
-  if (t.needs_review)
-    return (
-      <div className="links">
-        <button
-          className="btn"
-          onClick={() => set({ needs_review: false }, "Đã rà soát, thông tin vẫn đúng")}
-        >
-          Xác nhận vẫn đúng
-        </button>
-        {t.requires_approval && submit}
-      </div>
-    );
-  if (s.waiting(t).length)
-    return (
-      <p className="note warm">
-        Chưa đủ điều kiện ·{" "}
-        {s
-          .waiting(t)
-          .map((id) => s.byId.get(id)?.title || "Thiếu đầu vào")
-          .join(", ")}
-      </p>
-    );
-  if (complete(t)) return <div className="mini green">Đã hoàn tất</div>;
-  if (t.status === "in_review")
-    return (
-      <div className="links">
-        <button className="btn" onClick={() => s.show({ type: "revise", id: t.id })}>
-          Trả sửa
-        </button>
-        <button
-          className="btn primary"
-          onClick={() =>
-            set(
-              { status: "approved", review_note: null },
-              "Đã duyệt bản nộp" + (t.version ? " V" + t.version : ""),
-            )
-          }
-        >
-          <Check />
-          Duyệt bản nộp
-        </button>
-      </div>
-    );
-  return (
-    <div className="links">
-      {t.status !== "in_progress" && (
-        <button
-          className="btn"
-          onClick={() => set({ status: "in_progress", blocker_note: null }, "Đang thực hiện")}
-        >
-          {t.status === "blocked" ? "Đã gỡ vướng" : "Bắt đầu làm"}
-        </button>
-      )}
-      {t.status !== "blocked" && (
-        <button className="btn" onClick={() => s.show({ type: "block", id: t.id })}>
-          Cần hỗ trợ
-        </button>
-      )}
-      {t.requires_approval ? (
-        submit
-      ) : (
-        <button
-          className="btn primary"
-          onClick={() => set({ status: "approved", blocker_note: null }, "Đã hoàn thành")}
-        >
-          Hoàn thành
-        </button>
-      )}
-    </div>
-  );
-}
-export function TaskDrawer({ s }: { s: SheetUI }) {
-  const t = s.byId.get(s.taskId!);
-  return (
-    <Modal title="Chi tiết công việc" side close={() => s.detail()}>
-      {t ? (
-        <>
-          <div className="hint">{s.path(t.section)}</div>
-          <h2>{t.title}</h2>
-          <Badge t={t} />
-          <div className="panelinfo row">
-            <span className="flex">
-              <Avatar t={t} />
-              {t.owner}
-            </span>
-            Hạn {deadline(t.due_at)}
-          </div>
-          <p className="hint">
-            {s.demo ? "Thao tác trên dữ liệu mẫu" : "Thao tác thử trong bản nháp, chưa ghi vào Supabase."}
-          </p>
-          <Workflow s={s} t={t} />
-          <div className="divider">
-            <Details s={s} t={t} drawer />
-          </div>
-          <h3>Lịch sử</h3>
-          {t.history?.length
-            ? t.history.map((x, i) => (
-                <p className="notice" key={i}>
-                  {x}
-                </p>
-              ))
-            : "Chưa có thay đổi."}
-        </>
-      ) : (
-        <p>Không tìm thấy công việc trong sự kiện này.</p>
-      )}
-    </Modal>
   );
 }
 
