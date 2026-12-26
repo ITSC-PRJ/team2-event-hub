@@ -67,8 +67,19 @@ create table if not exists public.tasks (
       impact_response is null
       or impact_response in ('updated', 'not_affected', 'need_help')
     ),
+  requires_approval boolean not null default false,
+  depends_on uuid[] not null default '{}'::uuid[],
+  review_history jsonb not null default '[]'::jsonb,
+  change_version integer not null default 0,
   created_at timestamptz not null default now()
 );
+
+-- Bổ sung idempotent 4 cột nhẹ cho DB đã tạo từ phiên bản schema trước (Issue #10)
+alter table public.tasks
+  add column if not exists requires_approval boolean not null default false,
+  add column if not exists depends_on uuid[] not null default '{}'::uuid[],
+  add column if not exists review_history jsonb not null default '[]'::jsonb,
+  add column if not exists change_version integer not null default 0;
 
 -- 4. BẢNG NOTIFICATIONS (Thông báo Realtime & Email — Tech Challenge)
 create table if not exists public.notifications (
@@ -97,6 +108,8 @@ create index if not exists idx_tasks_event_dept_status
   on public.tasks (event_id, department, status);
 create index if not exists idx_tasks_assignee_id
   on public.tasks (assignee_id);
+create index if not exists idx_tasks_depends_on
+  on public.tasks using gin (depends_on);
 create index if not exists idx_notifications_recipient_read
   on public.notifications (recipient_id, is_read, created_at desc);
 
@@ -289,7 +302,8 @@ insert into public.tasks (
   caption_text,
   poster_url,
   used_fields,
-  needs_review
+  needs_review,
+  requires_approval
 )
 values
   (
@@ -304,7 +318,8 @@ values
     null,
     null,
     array['start_time', 'event_date', 'speaker']::text[],
-    false
+    false,
+    true
   ),
   (
     '33333333-3333-4333-8333-333333333302',
@@ -318,7 +333,8 @@ values
     'Workshop GitHub & PR Workflow chính thức mở cổng lúc 18:00 ngày 10/01 tại Phòng 302!',
     'https://drive.google.com/file/d/demo-poster-workshop-github/view',
     array['start_time', 'event_date', 'location']::text[],
-    false
+    false,
+    true
   ),
   (
     '33333333-3333-4333-8333-333333333303',
@@ -332,6 +348,7 @@ values
     null,
     null,
     array['location']::text[],
+    false,
     false
   ),
   (
@@ -346,6 +363,15 @@ values
     null,
     null,
     array['speaker']::text[],
+    false,
     false
   )
 on conflict (id) do nothing;
+
+-- Đồng bộ cờ requires_approval cho 2 thẻ mẫu cần duyệt trên DB đã seed trước đó
+update public.tasks
+  set requires_approval = true
+where id in (
+  '33333333-3333-4333-8333-333333333301',
+  '33333333-3333-4333-8333-333333333302'
+);
