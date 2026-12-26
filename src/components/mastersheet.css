@@ -190,7 +190,7 @@
 .flow .tag-num{font-weight:500;color:#6c7590;font-size:12px}
 .flow .tablebox{overflow:auto;max-height:456px;border:1px solid var(--stroke);border-radius:8px;margin-top:6px}
 .flow .tablebox.tall{max-height:none}
-.flow table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:892px;font-size:12.5px}
+.flow table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:12.5px}
 .flow th,.flow td{padding:7px 8px;word-break:normal;overflow-wrap:anywhere;vertical-align:middle;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left}
 .flow td{height:51px}
 .flow th{color:#58647b;background:#f8f9fc;font-weight:600;font-size:12px;position:sticky;top:0;z-index:2;white-space:nowrap}
@@ -225,11 +225,16 @@
 .flow .inside .btn{padding:5px 8px;min-height:30px;margin-top:5px}
 .flow input[type=checkbox]{margin:2px 0;accent-color:var(--violet);width:15px;height:15px;flex:none;cursor:pointer}
 .flow .selectstrip{background:#e9e4ff;display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-radius:9px;padding:6px 10px;color:#4a329a;margin-bottom:11px}
-.flow .kan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.flow .lane{background:#eceef6;padding:10px;border-radius:12px}
-.flow .lane>.row{font-size:14px;padding:3px 0 9px}
-.flow .card28{width:100%;display:grid;gap:9px;background:white;border:1px solid var(--stroke);padding:13px;border-radius:9px;margin-top:7px;box-shadow:0 2px 3px #0e0d2706;overflow-wrap:anywhere}
-.flow .card28:hover{border-color:#a092df}
+.flow .kan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.flow .lane{--tone:#977afa;min-width:0;background:color-mix(in srgb,var(--tone) 20%,white);padding:12px;border-radius:16px}
+.flow .lane:nth-child(2){--tone:#55b3ff}
+.flow .lane:nth-child(3){--tone:#ffb137}
+.flow .lane:nth-child(4){--tone:#4ccca6}
+.flow .lane>.row{font-size:14px;padding:3px 2px 4px}
+.flow .lane>.row>span{font-size:12px;font-weight:650;background:white;padding:3px 9px;border-radius:20px}
+.flow .lane>p{padding:12px 2px 4px}
+.flow .card28{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;background:white;border:1px solid transparent;padding:13px;border-radius:12px;margin-top:10px;box-shadow:0 4px 12px #22135509;overflow-wrap:anywhere}
+.flow .card28:hover{border-color:var(--tone);box-shadow:0 0 0 1px var(--tone)}
 .flow .card28 b{font-size:14px}
 .flow .card28 .row{flex-wrap:wrap;gap:4px}
 .flow .card28 .owner{display:flex;gap:5px}
@@ -543,13 +548,26 @@
 .flow .liveBadge{font-size:11px;color:#745006;border-radius:6px;background:#fff4d3;padding:5px 8px}
 .flow .toolsCompact{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .flow .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#262243;color:white;border-radius:10px;z-index:20;padding:10px 17px;max-width:95vw;width:max-content}
-@media(min-width:991px){.flow .gridMode table{min-width:1080px}
-.flow .gridMode table.hasBrief{min-width:1295px}
+.flow .tablebox .cell{min-width:0;width:100%}
+.flow .gridMode .titleCell .cutText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}
+@media(min-width:991px){
+.flow .tablebox{container-type:inline-size}
 .flow .gridMode .part{font-size:13px}
-.flow .gridMode .tablebox td:first-child,.flow .gridMode .tablebox th:first-child{position:sticky;left:0;background:#fff;z-index:1}
-.flow .gridMode .tablebox th:first-child{background:#f8f9fc;z-index:4}
-.flow .gridMode .tablebox .expanded td{position:static;background:#fcfbff}
-.flow .gridMode .tablebox .expanded .inside{max-width:calc(100vw - var(--side) - 130px)}
+.flow .gridMode .cell{gap:3px}
+.flow .gridMode .cell .icon{width:17px}
+.flow .gridMode .editTitle{padding:2px}
+.flow .gridMode .cell input{margin:0 3px 0 0;flex:none}
+.flow .gridMode .sortHead button{white-space:normal;line-height:1.2}
+.flow .gridMode .hasBrief :is(td,th){padding-inline:5px}
+.flow .tablebox .expanded .inside{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container (max-width:1040px){
+.flow .tablebox :is(td,th){padding-inline:5px}
+.flow .tablebox .status{gap:4px;padding-inline:5px;white-space:normal}
+.flow .tablebox .sortHead button,.flow .tablebox th{font-size:11.5px}
+.flow .tablebox .hasBrief .personbox .ava{display:none}
+.flow .tablebox .sortHead{gap:1px}
+.flow .tablebox th{white-space:normal}
+}
 }
 @media(max-width:1200px){.flow aside .menu-only{display:block}
 }

@@ -57,7 +57,6 @@ export function Editor({ s, panel }: Props) {
   const t = id ? s.byId.get(id) : undefined;
   const g = sections.find((x) => x.id === id);
   const [error, fail] = useState("");
-  const [paste, setPaste] = useState("");
   const [preview, setPreview] = useState<FormData>();
   const [group, pick] = useState(
     t?.section ??
@@ -470,67 +469,6 @@ export function Editor({ s, panel }: Props) {
         close();
       },
     );
-  if (type === "import") {
-    const rows = paste
-      .trimEnd()
-      .split(/\r?\n/)
-      .filter((line) => line.trim())
-      .map((line) => {
-        const [title, name = "", date = "", brief = ""] = line.split("\t").map((x) => x.trim());
-        const matches = members.filter((m) => normalize(m.name) === normalize(name));
-        const [d, m, y] = date.split("/"),
-          day = date ? [y, m?.padStart(2, "0"), d?.padStart(2, "0")].join("-") : event.event_date;
-        const valid =
-          (!date || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(date)) &&
-          /^\d{4}-\d\d-\d\d$/.test(day) &&
-          Number.isFinite(Date.parse(day)) &&
-          new Date(day).toISOString().slice(0, 10) === day;
-        const reason =
-          line.split("\t").length > 4
-            ? "Chỉ hỗ trợ tối đa 4 cột"
-            : !title
-              ? "Thiếu tên việc"
-              : name && matches.length !== 1
-                ? "Kiểm tra tên người phụ trách"
-                : !valid
-                  ? "Ngày không hợp lệ"
-                  : "";
-        return { title, member: matches[0]?.id || "", day, brief, reason };
-      });
-    return form(
-      "Dán từ Sheets",
-      <>
-        {target}
-        <p className="hint">
-          Tên việc → Họ tên → DD/MM/YYYY → Yêu cầu. Dán tối đa 4 cột, bỏ tiêu đề. Mặc định hạn 17h ngày sự
-          kiện.
-        </p>
-        <textarea
-          className="field"
-          aria-label="Dữ liệu Sheets"
-          rows={5}
-          value={paste}
-          onChange={(e) => setPaste(e.target.value)}
-        />
-        {rows.map((row, i) => (
-          <p key={i} className={row.reason ? "danger" : "ready"}>
-            {row.title} · {row.reason || "Hợp lệ"}
-          </p>
-        ))}
-      </>,
-      () => {
-        const items = rows.map((row) => ({
-          ...make(s, group, row.title, row.day, row.member, row.brief),
-          due_at: row.day + "T17:00:00+07:00",
-        }));
-        s.update({ ...sheet, tasks: [...tasks, ...items] });
-        s.jump(group);
-        s.tell("Đã thêm " + items.length + " việc");
-      },
-      "Nhập " + rows.length + " việc",
-      !rows.length || rows.some((x) => x.reason),
-    );
-  }
   if (type === "bulk") {
     const items = s.visible.filter((t) => s.selected.includes(t.id));
     const update = (item: Work, f: FormData) => {

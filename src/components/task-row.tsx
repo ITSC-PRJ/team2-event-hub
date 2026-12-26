@@ -473,15 +473,15 @@ function Table({ s, items, id }: { s: SheetUI; items: Work[]; id: string }) {
   };
   const sizes = grid
     ? {
-        title: 282,
-        brief: 215,
-        owner: 157,
-        day: 99,
-        status: 129,
-        checks: 105,
-        needs: 100,
-        result: 86,
-        action: 119,
+        title: brief ? 190 : 260,
+        brief: 123,
+        owner: brief ? 105 : 142,
+        day: 86,
+        status: 108,
+        checks: 82,
+        needs: 74,
+        result: 66,
+        action: 100,
       }
     : widths;
   const sum = keys.reduce((total, k) => total + sizes[k], 0);
@@ -686,8 +686,8 @@ export function Kanban({ s }: { s: SheetUI }) {
         return (
           <section className="lane" key={label}>
             <div className="row">
-              <span className={"status " + ["gray", "blue", "gold", "green"][i]}>{label}</span>
-              <b>{tasks.length}</b>
+              <b>{label}</b>
+              <span>{tasks.length}</span>
             </div>
             {tasks.map((t) => (
               <button key={t.id} className="card28" onClick={() => s.detail(t.id)}>

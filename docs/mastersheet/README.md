@@ -7,8 +7,8 @@ Chạy `npm ci` và `npm run dev` bằng Node 22. Mở các đường dẫn dư�
 | `/` | Danh sách từ Supabase. Cấu hình URL và anon key theo README của repo trong `.env.local`. Bấm một sự kiện để mở `/events/[id]`. |
 | `/demo` | 12 sự kiện mẫu, 196 việc. Dùng được khi chưa cấu hình Supabase. |
 | `/demo?event=workshop` | Mở cây Truyền thông → Trước sự kiện → Ấn phẩm mở đơn. Kiểm tra đầu vào, bản nộp và việc cần rà soát. |
-| `/demo?event=workshop&view=grid` | Lọc ngay tại tiêu đề cột, chuyển dạng bảng và danh sách, dán từ Sheets hoặc chọn nhiều việc. |
-| `/demo?event=workshop&view=kanban` | Xem các thẻ theo trạng thái. |
+| `/demo?event=workshop&view=grid` | Lọc ngay tại tiêu đề cột, chuyển dạng bảng và danh sách, chọn nhiều việc hoặc xuất CSV. |
+| `/demo?event=workshop&view=kanban` | Các cột Chưa làm, Đang làm, Chờ duyệt và Đã xong lần lượt có nền tím, xanh dương, vàng và xanh mint. |
 
 **Thanh dọc màu tím là phương án giao diện tạm để thử điều hướng.** Nhóm có thể đổi màu, bố cục hoặc thay thanh này khi chốt giao diện chung.
 
@@ -23,7 +23,7 @@ Chạy `npm ci` và `npm run dev` bằng Node 22. Mở các đường dẫn dư�
 
 1. Mở trang thật. So sánh số việc hoàn tất ở trang chủ và bảng ba ban. Mở sự kiện trống và đường dẫn `/events/invalid` để xem thông báo.
 2. Trong Workshop mẫu, lọc cột Trạng thái theo Chờ duyệt. Cây giữ các mục cha và hiện một việc. Lưu bộ lọc, xóa lọc rồi chọn lại bộ lọc vừa lưu.
-3. Chọn hai việc, đổi người phụ trách, xem trước và xác nhận. Khi dán từ Sheets, dùng bốn cột tên việc, họ tên, DD/MM/YYYY và yêu cầu. Ngày 31/02/2027 phải báo lỗi.
+3. Chọn hai việc, đổi người phụ trách, xem trước và xác nhận. Bật cột yêu cầu và kiểm tra cột cảnh báo vẫn nằm trong khung.
 4. Trong Thực hiện, duyệt bản nộp đang chờ và xem lại việc phụ thuộc. Thử đổi giờ, xem danh sách bị ảnh hưởng và xác nhận để lọc các việc cần rà soát.
 5. Thu màn hình về 375 px, mở bộ lọc và xem công việc. Trên trang thật, tạo thử một thẻ rồi bỏ bản nháp để kiểm tra dữ liệu gốc.
 
@@ -34,5 +34,7 @@ Chạy thêm `node --experimental-strip-types --test tests/event-view.mjs` trên
 ![Thực hiện](./workshop.png)
 
 ![Bảng và bộ lọc](./grid.png)
+
+![Kanban](./kanban.png)
 
 ![Bảng trên màn hình 375 px](./mobile.png)

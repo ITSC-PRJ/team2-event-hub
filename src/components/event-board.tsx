@@ -7,7 +7,6 @@ import {
   CheckSquare,
   ChevronsDownUp,
   ChevronsUpDown,
-  ClipboardPaste,
   CodeXml,
   Columns3,
   Download,
@@ -303,10 +302,6 @@ function Controls({ s, createTask }: { s: SheetUI; createTask?: ReactNode }) {
         <div className="links fullTools">
           <button className="btn" onClick={() => s.setBrief(!s.brief)}>
             {s.brief ? "Ẩn cột yêu cầu" : "Cột yêu cầu"}
-          </button>
-          <button className="btn" onClick={() => s.show({ type: "import" })}>
-            <ClipboardPaste />
-            Dán từ Sheets
           </button>
           <button
             className="btn"
