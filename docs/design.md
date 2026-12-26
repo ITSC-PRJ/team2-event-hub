@@ -51,15 +51,26 @@
 |---|---|---|
 | **`events`** | `id`, `title`, `event_date`, `start_time`, `location`, `speaker`, `status`, `shared_notes`, `created_by`, `created_at` | `status`: `'planning' \| 'active' \| 'completed'` · `start_time`: `"18:00"` |
 | **`event_members`** | `id`, `event_id`, `user_id`, `display_name`, `email`, `department`, `role` | `department`: `'event' \| 'media' \| 'tech'` · `role`: `'event_lead' \| 'dept_lead' \| 'member'` |
-| **`tasks`** | `id`, `event_id`, `title`, `description`, `department`, `assignee_id`, `due_at`, `status`, `blocker_note`, `checklist`, `caption_text`, `poster_url`, `review_note`, `used_fields`, `needs_review`, `impact_response`, `created_at` | `status`: `'todo' \| 'in_progress' \| 'blocked' \| 'in_review' \| 'changes_requested' \| 'approved'`<br>`used_fields`: `('start_time' \| 'event_date' \| 'location' \| 'speaker')[]`<br>`impact_response`: `'updated' \| 'not_affected' \| 'need_help'`<br>**Bài đăng sẵn sàng:** `isPostReady(task)` = có `caption_text` + `poster_url` + `status === 'approved'` + `!needs_review` |
+| **`tasks`** | `id`, `event_id`, `title`, `description`, `department`, `assignee_id`, `due_at`, `status`, `blocker_note`, `checklist`, `caption_text`, `poster_url`, `review_note`, `used_fields`, `needs_review`, `impact_response`, `requires_approval`, `depends_on`, `review_history`, `change_version`, `created_at` | `status`: `'todo' \| 'in_progress' \| 'blocked' \| 'in_review' \| 'changes_requested' \| 'approved'`<br>`requires_approval`: phân biệt việc cần duyệt (`Đã duyệt`) vs việc thường (`Hoàn thành`)<br>`depends_on`: mảng UUID các thẻ phụ thuộc (truy vấn ngược bằng `getTaskDependents()`)<br>`review_history`: mảng `ReviewHistoryEntry` (JSONB) lưu góp ý các lần nộp/duyệt<br>`change_version`: số phiên bản thay đổi thông tin sự kiện để chặn phản hồi cũ<br>`used_fields`: `('start_time' \| 'event_date' \| 'location' \| 'speaker')[]`<br>`impact_response`: `'updated' \| 'not_affected' \| 'need_help'`<br>**Helper dùng chung:** `isTaskCompleted()`, `getTaskStatusLabel()`, `calculateProgress()`, `getTaskDependents()`, `getTaskReadiness()`, `getPostReadiness()` & `isPostReady()` |
 | **`notifications`** | `id`, `event_id`, `task_id`, `recipient_id`, `type`, `title`, `old_value`, `new_value`, `is_read`, `email_sent`, `created_at` | `type`: `'event_changed' \| 'task_assigned' \| 'review_result'`<br>Link mở thẳng thẻ: `/events/[event_id]?task=[task_id]` |
+
+**Quy ước dùng helper & 4 trường mới trên `tasks` (chốt sau review PR #11):**
+- **Phân biệt "Đủ đầu vào" và "Bài đăng sẵn sàng":**
+  - `getTaskReadiness(task, allTasks?)`: dùng cho thẻ nhận bàn giao (ví dụ thẻ *Đăng bài* của D chỉ phụ thuộc vào các thẻ *Tạo form*, *Caption*, *Poster* do Lead chọn vào `depends_on`). Nếu thẻ có `depends_on` nhưng chưa truyền `allTasks`, hàm trả `ready: false` kèm lý do `"Chưa đủ dữ liệu để kiểm tra công việc phụ thuộc"`.
+  - `getPostReadiness(task, allTasks?)` / `isPostReady(task, allTasks?)`: dùng cho thẻ chứa trực tiếp `caption_text`, `poster_url`, trạng thái duyệt, `needs_review` và tự động gọi kèm `getTaskReadiness()`.
+- **Hiển thị trạng thái khi cần rà soát:** `#4`, `#7`, `#8` giữ nhãn từ `getTaskStatusLabel()` và luôn hiện thêm badge `"Cần rà soát"` khi `needs_review === true` để người dùng rõ lý do thẻ chưa được cộng vào tiến độ.
+- **Quy ước API tích hợp dần ở `#5`, `#6`, `#7`:**
+  - `requires_approval`: API phân biệt việc người phụ trách được tự hoàn thành (`false`) với việc cần Lead duyệt (`true`).
+  - `depends_on`: chỉ nhận thẻ cùng `event_id`, loại ID trùng, chặn tự phụ thuộc và vòng phụ thuộc.
+  - `review_history`: ghi nối từng lần nộp/duyệt kèm đúng phiên bản, tránh ghi đè góp ý cũ khi trả sửa.
+  - `change_version`: tăng phiên bản trên thẻ bị ảnh hưởng khi đổi sự kiện, đặt lại `impact_response` và đối chiếu phiên bản khi thành viên phản hồi.
 
 ### 4.2. Hợp đồng API Routes
 
 - `GET /api/health` → `200 { ok: true }`
 - `GET /api/tasks?eventId=&department=&status=&assigneeId=` → `200 { data: Task[] }`
-- `POST /api/tasks` với `{ event_id, title, department, assignee_id?, due_at, used_fields? }` → `201 { data: Task }` hoặc `400 { error }`
-- `PATCH /api/tasks/[id]` với `{ status?, blocker_note?, checklist?, caption_text?, poster_url?, review_note?, needs_review?, impact_response? }` → `200 { data: Task }` hoặc `400 | 403 { error }`
+- `POST /api/tasks` với `{ event_id, title, department, assignee_id?, due_at, used_fields?, requires_approval?, depends_on? }` → `201 { data: Task }` hoặc `400 { error }`
+- `PATCH /api/tasks/[id]` với `{ status?, blocker_note?, checklist?, caption_text?, poster_url?, review_note?, needs_review?, impact_response?, requires_approval?, depends_on?, review_history?, change_version? }` → `200 { data: Task }` hoặc `400 | 403 { error }`
 - `POST /api/events/[id]/notify` với `{ field, old_value, new_value, preview_only? }`:
   - `preview_only: true` → `200 { affected_tasks: Task[] }`
   - `preview_only: false` → `200 { affected_count, notified_user_ids, email_status }`
