@@ -120,6 +120,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     window.history.replaceState(null, "", url.href);
   }
   function filter(patch: Partial<typeof defaults>) {
+    document.querySelector(".sheetWindow > .taskScroll")?.scrollTo({ top: 0 });
     setFilters((f) => ({ ...f, ...patch }));
     setFilteredClosed([]);
     setSelected([]);
@@ -220,7 +221,12 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const item = document.getElementById("group-" + id);
-        item?.scrollIntoView({ block: "start" });
+        const pane = item?.closest<HTMLElement>(".sheetWindow > .taskScroll");
+        if (pane && item) {
+          const offset = item.classList.contains("tree") ? 0 : 46;
+          pane.scrollTop += item.getBoundingClientRect().top - pane.getBoundingClientRect().top - offset;
+          pane.scrollIntoView({ block: "nearest" });
+        }
         item?.animate([{ outline: "3px solid #976eff" }, { outline: "3px solid transparent" }], {
           duration: 900,
         });

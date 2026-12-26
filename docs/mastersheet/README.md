@@ -26,6 +26,8 @@ Chạy `npm ci` và `npm run dev` bằng Node 22. Mở các đường dẫn dư�
 3. Chọn hai việc, đổi người phụ trách, xem trước và xác nhận. Bật cột yêu cầu và kiểm tra cột cảnh báo vẫn nằm trong khung.
 4. Trong Thực hiện, duyệt bản nộp đang chờ và xem lại việc phụ thuộc. Thử đổi giờ, xem danh sách bị ảnh hưởng và xác nhận để lọc các việc cần rà soát.
 5. Thu màn hình về 375 px, mở bộ lọc và xem công việc. Trên trang thật, tạo thử một thẻ rồi bỏ bản nháp để kiểm tra dữ liệu gốc.
+6. Cuộn trong danh sách bằng chuột hoặc đặt tiêu điểm vào khung và nhấn Page Down. Kiểm tra ô tìm kiếm, bộ lọc và tiêu đề ban khi cuộn. Chọn **Đi đến mục** để chuyển nhóm.
+7. Mở `/demo?event=sprint` để thử **Mở rộng** và **Thu ngắn** với mục có nhiều việc. Thanh cuộn dọc chỉ xuất hiện khi nội dung dài hơn khung.
 
 Chạy thêm `node --experimental-strip-types --test tests/event-view.mjs` trên Node 22.6+ để kiểm tra tiến độ, tìm kiếm, múi giờ, nhóm việc và vòng phụ thuộc.
 

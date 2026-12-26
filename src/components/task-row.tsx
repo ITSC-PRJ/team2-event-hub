@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import { TaskScroll } from "@/components/task-scroll";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
@@ -411,13 +412,25 @@ const widths = {
   action: 128,
 };
 type Column = keyof typeof widths;
-function Table({ s, items, id }: { s: SheetUI; items: Work[]; id: string }) {
+function Table({
+  s,
+  items,
+  id,
+  onOverflow,
+}: {
+  s: SheetUI;
+  items: Work[];
+  id: string;
+  onOverflow: (overflow: boolean) => void;
+}) {
+  const scrollProps = { label: s.path(id), onOverflow };
+  const tall = s.tall.includes(id);
   const grid = s.mode === "grid",
     brief = grid && s.brief;
   const keys = (Object.keys(widths) as Column[]).filter((k) => k !== "brief" || brief);
   if (grid && s.list)
     return (
-      <div className="listRows">
+      <TaskScroll {...scrollProps} className={cn("listRows groupWindow", tall && "tall")}>
         {items.map((t) => (
           <Fragment key={t.id}>
             <div className="listRow">
@@ -433,7 +446,7 @@ function Table({ s, items, id }: { s: SheetUI; items: Work[]; id: string }) {
             {s.open.includes(t.id) && <Details t={t} s={s} />}
           </Fragment>
         ))}
-      </div>
+      </TaskScroll>
     );
   function head(k: Sort, name: string) {
     const kind =
@@ -486,7 +499,7 @@ function Table({ s, items, id }: { s: SheetUI; items: Work[]; id: string }) {
     : widths;
   const sum = keys.reduce((total, k) => total + sizes[k], 0);
   return (
-    <div className={cn("tablebox", s.tall.includes(id) && "tall")}>
+    <TaskScroll {...scrollProps} className={cn("tablebox groupWindow", tall && "tall")}>
       <table className={brief ? "hasBrief" : ""}>
         <colgroup>
           {keys.map((k) => (
@@ -568,11 +581,12 @@ function Table({ s, items, id }: { s: SheetUI; items: Work[]; id: string }) {
           })}
         </tbody>
       </table>
-    </div>
+    </TaskScroll>
   );
 }
 
 function Branch({ s, id }: { s: SheetUI; id: string }) {
+  const [overflow, setOverflow] = useState(false);
   const g = s.sheet.sections.find((x) => x.id === id),
     dept = g?.department ?? (id as (typeof teams)[number]);
   const name = g?.name ?? departments[dept],
@@ -600,10 +614,15 @@ function Branch({ s, id }: { s: SheetUI; id: string }) {
           {name}
           {!g && <small className="tag-num">{children.length} mục</small>}
         </button>
-        {items.length > 5 && (
-          <button className="textlink" onClick={() => s.setTall(toggle(s.tall, id))}>
+        {!closed && items.length > 0 && (overflow || tall) && (
+          <button
+            className="textlink resizeGroup"
+            aria-label={(tall ? "Thu ngắn " : "Mở rộng ") + name}
+            aria-pressed={tall}
+            onClick={() => s.setTall(toggle(s.tall, id))}
+          >
             {tall ? <Minimize2 /> : <Maximize2 />}
-            {tall ? "Thu gọn" : "Mở rộng"}
+            <span>{tall ? "Thu ngắn" : "Mở rộng"}</span>
           </button>
         )}
         {g ? (
@@ -638,7 +657,7 @@ function Branch({ s, id }: { s: SheetUI; id: string }) {
       {!closed && (
         <>
           {items.length > 0 ? (
-            <Table items={items} s={s} id={id} />
+            <Table items={items} s={s} id={id} onOverflow={setOverflow} />
           ) : (
             !children.length && (
               <div className="emptyBan">

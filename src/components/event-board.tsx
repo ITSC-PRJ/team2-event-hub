@@ -27,6 +27,7 @@ import { Navbar, ToggleMenu } from "@/components/navbar";
 import { Badge, Empty, Find, Meta, Summary } from "@/components/sheet-ui";
 import { SheetTree, Kanban, TaskDrawer } from "@/components/task-row";
 import { Editor } from "@/components/sheet-editor";
+import { TaskScroll } from "@/components/task-scroll";
 import { Filters } from "@/components/sheet-filters";
 import { quickLabels, useSheet, type Quick, type SheetUI } from "@/components/use-sheet";
 import { departments, progressOf, taskLabel } from "@/lib/event-view";
@@ -415,6 +416,7 @@ export function EventBoard({
   );
   return (
     <Navbar
+      extra="boardPage"
       current={event}
       choices={choices}
       menu={<Menu s={s} />}
@@ -482,10 +484,10 @@ export function EventBoard({
       {!tasks.length && <p className="note">Sự kiện chưa có công việc. Các thẻ mới sẽ được nhóm theo ban.</p>}
       {!s.visible.length && s.filtered ? (
         <Empty clear={s.clear}>Không có công việc phù hợp</Empty>
-      ) : s.mode === "kanban" ? (
-        <Kanban s={s} />
       ) : (
-        <SheetTree s={s} />
+        <TaskScroll className="sheetWindow" label="Danh sách công việc" key={s.mode}>
+          {s.mode === "kanban" ? <Kanban s={s} /> : <SheetTree s={s} />}
+        </TaskScroll>
       )}
       <div className="foot flex">
         {s.demo

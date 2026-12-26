@@ -188,8 +188,7 @@
 .flow .part{border-left:3px solid var(--hue);border-radius:6px;padding:4px 8px;min-height:37px}
 .flow .measure{font-size:12px;color:#52617a;font-weight:550;white-space:nowrap}
 .flow .tag-num{font-weight:500;color:#6c7590;font-size:12px}
-.flow .tablebox{overflow:auto;max-height:456px;border:1px solid var(--stroke);border-radius:8px;margin-top:6px}
-.flow .tablebox.tall{max-height:none}
+.flow .tablebox{border:1px solid var(--stroke);border-radius:8px;margin-top:6px}
 .flow table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:12.5px}
 .flow th,.flow td{padding:7px 8px;word-break:normal;overflow-wrap:anywhere;vertical-align:middle;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left}
 .flow td{height:51px}
@@ -264,7 +263,6 @@
 .flow .actions .grow{display:none}
 .flow .actions .kinds{margin-right:auto}
 .flow .searchline{flex-wrap:wrap}
-.flow .tablebox{max-height:none}
 .flow table{min-width:0}
 .flow .tablebox,.flow table,.flow tbody{display:block}
 .flow thead,.flow .root .track,.flow .root .tag-num{display:none}
@@ -514,8 +512,7 @@
 .flow .gridMode .tree{--hue:#6841d6;--bg:#f1effc;background:#f7f7fd;margin-top:10px}
 .flow .gridMode .part{min-height:44px;border-left-width:3px;border-radius:5px 5px 0 0}
 .flow .gridMode .measure{background:white;border-radius:5px;padding:3px 7px}
-.flow .gridMode .tablebox{margin-top:0;border-radius:0 0 8px 8px;background:white;max-height:354px}
-.flow .gridMode .tablebox.tall{max-height:none}
+.flow .gridMode .tablebox{margin-top:0;border-radius:0 0 8px 8px;background:white}
 .flow .gridMode td{height:52px;font-size:13px}
 .flow .gridMode th{height:36px;font-size:12px}
 .flow .gridMode .section-wrap{margin-block:10px}
@@ -527,7 +524,7 @@
 .flow .sortHead button{font-size:12px;display:flex;align-items:center}
 .flow .sortHead svg{width:14px;height:14px}
 .flow .sortHead .filtered,.flow .sortHead button:hover{color:var(--violet)}
-.flow .listRows{background:white;border:1px solid var(--stroke);border-radius:8px;padding:0 12px}
+.flow .listRows{background:white;border:1px solid var(--stroke);border-radius:8px}
 .flow .listRow{padding:11px 0;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--stroke);flex-wrap:wrap}
 .flow .listRow .lefttitle{flex:1;min-width:160px}
 .flow .gridMode .legend{font-size:14px}
@@ -573,7 +570,6 @@
 }
 @media(max-width:990px){.flow .gridMode td{height:auto}
 .flow .gridMode .editTitle{opacity:1}
-.flow .gridMode .tablebox{max-height:460px}
 .flow .tablebox td[data-col=brief]{grid-column:1/-1}
 .flow .heading .track{display:none}
 }
@@ -606,4 +602,34 @@
 .flow .kinds button svg,.flow .main-tabs svg,.flow .footnav .btn svg{display:none}
 .flow .kinds .btn,.flow .navact .btn{font-size:11px}
 .flow .liveBadge{display:none}
+}
+/* The toolbar stays outside the scrollable task area. On short screens
+   the page can still move to make room for the list and expanded filters. */
+.flow.boardPage main{display:flex;flex-direction:column;min-height:calc(100dvh - 55px);padding-bottom:8px}
+.flow.boardPage .foot{margin-top:7px;font-size:11px}
+.flow .taskFrame{position:relative;min-width:0}
+.flow .taskScroll{min-width:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a897e3 transparent}
+.flow .taskScroll:focus-visible{outline:2px solid var(--violet);outline-offset:-2px}
+.flow .taskContent{display:flow-root}
+.flow .scrollMarker{position:absolute;top:0;right:1px;width:5px;border-radius:4px;background:#a897e3;pointer-events:none;z-index:5}
+.flow .sheetWindow{flex:1 0 clamp(270px,42dvh,350px)}
+.flow .sheetWindow>.taskScroll{position:absolute;inset:0;padding-right:10px;scroll-padding-top:46px}
+.flow .sheetWindow .tree{overflow:clip;scroll-margin-top:0}
+.flow .sheetWindow .root{position:sticky;top:0;z-index:4}
+.flow .sheetWindow .lane>.row{position:sticky;top:0;background:color-mix(in srgb,var(--tone) 20%,white);z-index:1;padding-block:8px}
+.flow .sheetWindow .lane{padding-top:5px}
+.flow .sheetWindow .gridMode>.tree:first-child{margin-top:0}
+.flow .sheetWindow .tree:last-child{margin-bottom:0}
+.flow .groupWindow>.taskScroll{max-height:clamp(245px,41dvh,380px);scroll-padding-top:40px}
+.flow .groupWindow.tall>.taskScroll{max-height:none}
+.flow .groupWindow{border-radius:8px}
+.flow .groupWindow>.taskScroll{border-radius:inherit}
+.flow .listRows .taskContent{padding:0 12px}
+.flow .resizeGroup{flex:none}
+@media(max-width:760px){
+.flow.boardPage main{min-height:calc(100dvh - 52px)}
+.flow .sheetWindow{flex-basis:clamp(270px,40dvh,385px)}
+.flow .groupWindow>.taskScroll{max-height:clamp(255px,47dvh,390px);scroll-padding-top:0}
+.flow .resizeGroup span{display:none}
+.flow .resizeGroup{min-width:24px;min-height:26px;justify-content:center}
 }
