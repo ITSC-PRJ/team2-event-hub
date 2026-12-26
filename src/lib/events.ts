@@ -1,6 +1,13 @@
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { createClient } from "@/lib/supabase/server";
-import { summarize, type EventInfo, type EventSummary, type BoardTask } from "@/lib/event-view";
+import {
+  projectProgress,
+  summarize,
+  type EventInfo,
+  type EventSummary,
+  type BoardTask,
+} from "@/lib/event-view";
+import { reviewLog } from "@/lib/task-handoff";
 import type { EventMember, Task } from "@/types/database";
 
 type Result<T> = { ok: true; data: T } | { ok: false; reason: "config" | "request" };
@@ -21,15 +28,22 @@ const fields = "id,title,event_date,start_time,location,status";
 export function listEvents() {
   return read<EventSummary[]>(async (db) => {
     // Fetch just the fields needed for progress and counts.
-    const { data, error } = await db
-      .from("events")
-      .select(`${fields},tasks(status,needs_review,assignee_id)`)
-      .order("event_date")
-      .order("start_time")
-      .order("id")
-      .returns<(EventInfo & { tasks: Pick<Task, "status" | "needs_review" | "assignee_id">[] })[]>();
+    type CountRow = Pick<Task, "id" | "status" | "needs_review" | "assignee_id"> & {
+      requires_approval?: boolean;
+      depends_on?: string[];
+    };
+    const query = (extra: string) =>
+      db
+        .from("events")
+        .select(`${fields},tasks(id,status,needs_review,assignee_id${extra})`)
+        .order("event_date")
+        .order("start_time")
+        .order("id")
+        .returns<(EventInfo & { tasks: CountRow[] })[]>();
+    const first = await query(",requires_approval,depends_on");
+    const { data, error } = first.error?.code === "42703" ? await query("") : first;
     if (error) throw error;
-    return data.map(({ tasks, ...event }) => summarize(event, tasks));
+    return data.map(({ tasks, ...event }) => summarize(event, projectProgress(tasks)));
   });
 }
 
@@ -43,13 +57,17 @@ export function getEvent(id: string) {
     // Both embedded relations are scoped to this event by their foreign keys.
     const { data, error } = await db
       .from("events")
-      .select(`${fields},event_members(id,user_id,display_name,department,role),tasks(*)`)
+      .select(`${fields},speaker,event_members(id,user_id,display_name,department,role),tasks(*)`)
       .eq("id", id)
       .order("due_at", { referencedTable: "tasks" })
       .maybeSingle<EventRow>();
     if (error) throw error;
     if (!data) return null;
+    const {
+      data: { user },
+    } = await db.auth.getUser();
     const { event_members, tasks, ...event } = data;
+    const viewer = event_members.find((m) => m.user_id === user?.id);
     const names = new Map(event_members.map((m) => [m.user_id, m.display_name]));
     const board: BoardTask[] = tasks.map((t) => ({
       id: t.id,
@@ -71,6 +89,12 @@ export function getEvent(id: string) {
       review_note: t.review_note,
       requires_approval: t.requires_approval,
       depends_on: t.depends_on ?? [],
+      ...(viewer &&
+      (viewer.user_id === t.assignee_id ||
+        viewer.role === "event_lead" ||
+        (viewer.role === "dept_lead" && viewer.department === t.department))
+        ? reviewLog(t)
+        : {}),
     }));
     const members = event_members.map((m) => ({
       id: m.user_id ?? m.id,
@@ -78,7 +102,8 @@ export function getEvent(id: string) {
       department: m.department,
       role: m.role,
     }));
-    return { event, tasks: board, members };
+    const viewerId = viewer?.user_id ?? null;
+    return { event, tasks: projectProgress(board), members, viewerId };
   });
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { pendingNotice } from "./task-discussion";
 import { useState, type ReactNode } from "react";
 import {
   Bell,
@@ -25,7 +26,8 @@ import {
 } from "lucide-react";
 import { Navbar, ToggleMenu } from "@/components/navbar";
 import { Badge, Empty, Find, Meta, Summary } from "@/components/sheet-ui";
-import { SheetTree, Kanban, TaskDrawer } from "@/components/task-row";
+import { TaskDetailDrawer } from "@/components/task-detail-drawer";
+import { SheetTree, Kanban } from "@/components/task-row";
 import { Editor } from "@/components/sheet-editor";
 import { TaskScroll } from "@/components/task-scroll";
 import { Filters } from "@/components/sheet-filters";
@@ -369,6 +371,7 @@ type BoardProps = {
   createTask?: ReactNode;
   notificationBell?: ReactNode;
   editEvent?: ReactNode;
+  viewerId?: string | null;
 };
 export function EventBoard({
   initial,
@@ -378,6 +381,7 @@ export function EventBoard({
   createTask,
   notificationBell,
   editEvent,
+  viewerId,
 }: BoardProps) {
   const s = useSheet(initial, sample, onSampleChange);
   const { event, tasks, members } = s.sheet;
@@ -407,8 +411,11 @@ export function EventBoard({
   );
   const bell = notificationBell ?? (
     <button
-      className={cn("icon plain", tasks.some((t) => t.needs_review) && "bell")}
-      aria-label="Thông báo cần rà soát"
+      className={cn(
+        "icon plain",
+        tasks.some((t) => (s.demo ? pendingNotice(t, s.profile, tasks) : t.needs_review)) && "bell",
+      )}
+      aria-label={s.demo ? "Thông báo của tôi" : "Thông báo cần rà soát"}
       onClick={() => s.show({ type: "bell" })}
     >
       <Bell />
@@ -469,7 +476,7 @@ export function EventBoard({
       </div>
       {!s.demo && !s.dirty && (
         <p className="hint" style={{ marginBottom: 10 }}>
-          Dữ liệu Supabase · Chỉnh sửa thử trên trang này sẽ mất khi tải lại.
+          Dữ liệu Supabase · Mở chi tiết thẻ để cập nhật. Thao tác thử trên bảng chỉ tạo bản nháp.
         </p>
       )}
       {s.dirty && (
@@ -491,10 +498,15 @@ export function EventBoard({
       )}
       <div className="foot flex">
         {s.demo
-          ? "Dữ liệu mẫu · Thay đổi trong phiên này"
-          : "Dữ liệu Supabase · Các thao tác chỉnh sửa chỉ tạo bản nháp tại máy"}
+          ? "Dữ liệu mẫu · Lưu trong thẻ trình duyệt này"
+          : "Dữ liệu Supabase · Chỉ lưu thay đổi đã được máy chủ xác nhận trong chi tiết thẻ."}
+        {s.demo && (
+          <button className="textlink" onClick={() => s.show({ type: "reset" })}>
+            Đặt lại mẫu
+          </button>
+        )}
       </div>
-      {s.taskId && !s.panel && <TaskDrawer s={s} key={s.taskId} />}
+      {s.taskId && !s.panel && <TaskDetailDrawer s={s} key={s.taskId} viewerId={viewerId} />}
       {s.panel && <Editor key={s.panel.type + (s.panel.id || "")} s={s} panel={s.panel} />}
       {s.message && (
         <div className="toast" role="status">

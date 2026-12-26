@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { reconcileHandoffs } from "@/lib/task-handoff";
+import { isPostReady } from "@/types/database";
 import { complete, departments, normalize, taskLabel } from "@/lib/event-view";
 import { teams, lineage, type Panel, type Sheet, type Work } from "@/lib/mastersheet";
 
@@ -42,7 +44,16 @@ export function toggle<T>(items: T[], id: T) {
 export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sheet) => void) {
   const params = useSearchParams();
   const [draft, setDraft] = useState<Sheet>();
-  const sheet = sample ?? draft ?? initial;
+  const [confirmed, setConfirmed] = useState<Sheet>();
+  const sheet = sample ?? draft ?? confirmed ?? initial;
+  function commitTask(next: Work) {
+    const commit = (current: Sheet) => {
+      const items = current.tasks.map((t) => (t.id === next.id ? next : t));
+      return { ...current, tasks: reconcileHandoffs(current.tasks, items, current.event.id, isPostReady) };
+    };
+    if (sample) onSampleChange?.(commit(sample));
+    else setConfirmed((prev) => commit(prev ?? initial));
+  }
   const { tasks, sections, event } = sheet;
   const mode: Mode =
     params.get("view") === "grid" ? "grid" : params.get("view") === "kanban" ? "kanban" : "work";
@@ -97,8 +108,9 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     }
   }
   function update(next: Sheet) {
-    if (sample) onSampleChange?.(next);
-    else setDraft(next);
+    const result = { ...next, tasks: reconcileHandoffs(sheet.tasks, next.tasks, next.event.id, isPostReady) };
+    if (sample) onSampleChange?.(result);
+    else setDraft(result);
   }
   function resetDraft() {
     setDraft(undefined);
@@ -112,11 +124,13 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
   function change(id: string, patch: Partial<Work>) {
     update({ ...sheet, tasks: tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
   }
-  function detail(id?: string) {
+  function detail(id?: string, pane?: string) {
     show(undefined);
     const url = new URL(window.location.href);
     if (id) url.searchParams.set("task", id);
     else url.searchParams.delete("task");
+    if (id && pane) url.searchParams.set("pane", pane);
+    else url.searchParams.delete("pane");
     window.history.replaceState(null, "", url.href);
   }
   function filter(patch: Partial<typeof defaults>) {
@@ -238,6 +252,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     update,
     change,
     resetDraft,
+    commitTask,
     dirty: !!draft,
     demo: !!sample,
     mode,
@@ -269,6 +284,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     save,
     detail,
     taskId: params.get("task"),
+    pane: params.get("pane"),
     byId,
     path,
     belongs,
