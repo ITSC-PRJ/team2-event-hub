@@ -48,7 +48,7 @@ Chạy `npm ci` và `npm run dev` bằng Node 22. Mở các đường dẫn dư�
 - `demo-handoff.ts` bổ sung dữ liệu minh hoạ cho 12 sự kiện. Loại kết quả, vai trò thử, mẫu caption, bình luận, hỗ trợ chi tiết, bàn giao và chuông cá nhân dùng dữ liệu cục bộ. Dùng cùng một tab khi thử nhiều bước. Trang thật suy ra loại kết quả nếu dữ liệu chưa có loại, lấy lịch sử khi có `review_history`, gửi các trường theo hợp đồng #5. Cần thống nhất cách lưu các trường mở rộng trước khi đồng bộ giữa các tài khoản.
 - Lỗi thiếu nội dung, sai link hoặc không lưu được hiển thị trong drawer. Cần ghép #6 để xử lý thay đổi trên dữ liệu thật. Chuông mẫu không gửi email.
 
-Chạy `node --experimental-strip-types --test tests/task-handoff.mjs tests/event-view.mjs` để kiểm tra các quy tắc nghiệp vụ và phản hồi API giả lập.
+Chạy `npm test` để kiểm tra cả hợp đồng dữ liệu #11, bảng, bàn giao và phản hồi API giả lập. Dùng `node --test tests/board.test.mjs` nếu chỉ kiểm tra bảng và bàn giao.
 
 ### Kiểm tra lại năm tình huống của #7
 
@@ -64,14 +64,14 @@ Dùng cùng một tab trình duyệt. **Đặt lại mẫu** sẽ xoá tiến đ
 
 ### Đối chiếu các phần việc liên quan
 
-Mốc kiểm tra là `main` tại `694b959` và [PR #11 tại e2c4324](https://github.com/ITSC-PRJ/team2-event-hub/pull/11/commits/e2c4324d9e572ebe0b651d0b00ac7de7850e6e64).
+Nhánh #7 đã đồng bộ `main` tại `ae07a6a`, gồm [PR #11](https://github.com/ITSC-PRJ/team2-event-hub/pull/11).
 
 | Phần việc | Điểm nối | Việc còn cần kiểm tra khi tích hợp |
 | --- | --- | --- |
 | [#4](https://github.com/ITSC-PRJ/team2-event-hub/issues/4) và [#7](https://github.com/ITSC-PRJ/team2-event-hub/issues/7) | Mở thẻ từ bảng hoặc `?task=`. Các cách đổi người, đổi giờ và thao tác trong drawer cùng cập nhật dữ liệu dùng cho danh sách và Kanban. Trang chủ và trang chi tiết loại việc phụ thuộc chưa đủ đầu vào khỏi số hoàn tất khi đọc được các cột của #11. | Khi đọc Supabase, việc tính lại tiến độ chỉ tác động lên giao diện. Cần lưu việc mở lại ở server nếu muốn giữ trạng thái này sau khi tất cả thẻ nguồn đã được duyệt lại. |
 | [#5](https://github.com/ITSC-PRJ/team2-event-hub/issues/5) và #7 | Dùng tài khoản Supabase, `user_id`, `PATCH /api/tasks/[id]` và phản hồi `{ data: Task }`. Kiểm tra lỗi và đúng thẻ, đúng sự kiện trước khi hiển thị thành công. | Chưa có endpoint trên main. Thử hai tài khoản với bản nộp thật, kiểm tra người duyệt, chặn tự duyệt, ghi lịch sử và tải lại. API cần xác thực quyền và kiểm tra dữ liệu tương ứng loại kết quả. |
 | [#6](https://github.com/ITSC-PRJ/team2-event-hub/issues/6) và #7 | Đổi giờ theo `used_fields`, nhận `needs_review`, mở đúng thẻ từ đường dẫn và chặn sử dụng đầu vào cũ. Demo có xác nhận vẫn đúng hoặc gửi lại bản sửa. | Chưa có API thông báo, Realtime và Resend trên main. Cần nối ba phản hồi thật `updated`, `not_affected`, `need_help`. Báo vướng thường và phản hồi cần hỗ trợ khi đổi giờ là hai thao tác riêng. |
-| #11 và #7 | Đã kiểm tra TypeScript với kiểu của PR trong bộ nhớ. Truyền danh sách nhiệm vụ vào `isPostReady` để kiểm tra phụ thuộc. Việc đăng bài có thẻ nguồn riêng dùng bản tổng hợp chỉ để hiển thị. | PR còn mở. Cần kiểm tra lại bằng API sau khi ghép. Bốn trường bổ sung của #11 chưa định nghĩa lưu loại đầu ra, người nhận, bình luận và xác nhận bàn giao. Cần xử lý `change_version` trên server để tránh ghi đè khi hai người cùng sửa. |
+| #11 và #7 | Bảng và drawer dùng `getTaskReadiness` cho đầu vào, `getPostReadiness` cho nội dung. Khi lấy caption và poster từ các thẻ riêng, kết quả tổng hợp chỉ dùng để hiển thị. `getTaskStatusLabel` giữ nhãn gốc cạnh cờ Cần rà soát. `calculateProgress` đếm sau khi mở lại việc đăng bị ảnh hưởng. | Cần kiểm tra ghi thật qua #5 và #6. Bốn trường bổ sung của #11 chưa định nghĩa lưu loại đầu ra, người nhận, bình luận và xác nhận bàn giao. Cần kiểm tra `change_version` trên server khi tiếp nhận phản hồi. |
 
 ### Bảng công việc #4
 
@@ -83,7 +83,7 @@ Mốc kiểm tra là `main` tại `694b959` và [PR #11 tại e2c4324](https://g
 6. Cuộn trong danh sách bằng chuột hoặc đặt tiêu điểm vào khung và nhấn Page Down. Kiểm tra ô tìm kiếm, bộ lọc và tiêu đề ban khi cuộn. Chọn **Đi đến mục** để chuyển nhóm.
 7. Mở `/demo?event=sprint` để thử **Mở rộng** và **Thu ngắn** với mục có nhiều việc. Thanh cuộn dọc chỉ xuất hiện khi nội dung dài hơn khung.
 
-Chạy thêm `node --experimental-strip-types --test tests/event-view.mjs` trên Node 22.6+ để kiểm tra tiến độ, tìm kiếm, múi giờ, nhóm việc và vòng phụ thuộc.
+Khi thử bộ lọc, chọn riêng một ban không có việc để kiểm tra thông báo trống và nút xóa lọc. Thẻ thiếu hạn hoặc có hạn không hợp lệ phải hiển thị **Chưa có hạn** và cho phép chọn ngày mới.
 
 ## Ảnh từ dữ liệu mẫu
 

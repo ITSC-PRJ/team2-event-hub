@@ -22,8 +22,7 @@ import {
 import { Modal } from "@/components/sheet-ui";
 import { Button } from "@/components/ui/button";
 import type { SheetUI } from "@/components/use-sheet";
-import { deadline, taskLabel, complete } from "@/lib/event-view";
-import { isPostReady } from "@/types/database";
+import { deadline, taskLabel, taskStatus, complete } from "@/lib/event-view";
 import {
   kinds,
   kindOf,
@@ -139,7 +138,7 @@ function TaskForm({
   const owner = !paused && access.owner;
   const review = !paused && access.reviewer && t.status === "in_review" && !t.needs_review;
   const editable = owner && (t.needs_review || !["in_review", "approved"].includes(t.status));
-  const result = publication(t, tasks, event.id, isPostReady);
+  const result = publication(t, tasks, event.id);
   const { waiting, publishable, reasons } = result;
   const consumers = tasks.filter((item) => item.depends_on?.includes(t.id));
   const submitted = t.status === "in_review" || t.status === "approved" || t.status === "changes_requested";
@@ -159,7 +158,7 @@ function TaskForm({
   const versions = t.submissions ?? [];
   const last = versions.at(-1)?.retired ? undefined : versions.at(-1);
   const available = complete(t) && waiting.length === 0 && (!showReadiness || publishable);
-  const status = taskLabel(t);
+  const status = taskStatus(t);
 
   const activeRole = s.demo
     ? asLead
@@ -362,7 +361,8 @@ function TaskForm({
         <div className="crumb">{s.path(t.section)}</div>
         <h2>{t.title}</h2>
         <div className="line">
-          <span className={"status " + (t.needs_review ? "gold" : colors[t.status])}>{status}</span>
+          <span className={"status " + colors[t.status]}>{status}</span>
+          {t.needs_review && <span className="status gold">Cần rà soát</span>}
           <span>
             <UserRound />
             {t.owner}

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { EventBoard } from "@/components/event-board";
 import { EventMessage } from "@/components/event-ui";
@@ -15,11 +16,13 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
 
   const { event, tasks, members } = result.data;
   return (
-    <EventBoard
-      key={id}
-      viewerId={result.data.viewerId}
-      initial={groupEvent(event, tasks, members)}
-      choices={choices.ok ? choices.data : [event]}
-    />
+    <Suspense fallback={<p role="status">Đang mở bảng công việc…</p>}>
+      <EventBoard
+        key={id}
+        viewerId={result.data.viewerId}
+        initial={groupEvent(event, tasks, members)}
+        choices={choices.ok ? choices.data : [event]}
+      />
+    </Suspense>
   );
 }

@@ -24,7 +24,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { complete, deadline, departments, progressOf, taskLabel } from "@/lib/event-view";
+import { complete, deadline, departments, progressOf, taskLabel, taskStatus } from "@/lib/event-view";
 import { assign, dayOf, sectionLead, teams, type Work } from "@/lib/mastersheet";
 import { Bar } from "@/components/sheet-ui";
 import { toggle, type Sort, type SheetUI } from "@/components/use-sheet";
@@ -39,7 +39,12 @@ function Badge({ t }: { t: Work }) {
     changes_requested: "red",
     blocked: "red",
   }[t.status];
-  return <span className={"status " + (t.needs_review ? "gold" : color)}>{taskLabel(t)}</span>;
+  return (
+    <>
+      <span className={"status " + color}>{taskStatus(t)}</span>
+      {t.needs_review && <span className="status gold">Cần rà soát</span>}
+    </>
+  );
 }
 function Avatar({ t }: { t: Work }) {
   return (
@@ -233,6 +238,7 @@ function TaskTitle({ s, t }: Props) {
   );
 }
 function Due({ s, t }: Props) {
+  const day = dayOf(t.due_at);
   return (
     <button
       className={cn("actionlink duecell", s.due(t) === 1 && "late")}
@@ -240,7 +246,7 @@ function Due({ s, t }: Props) {
       onClick={() => s.show({ type: "date", id: t.id })}
     >
       <CalendarDays />
-      <time dateTime={t.due_at}>{dayOf(t.due_at).split("-").reverse().slice(0, 2).join("/")}</time>
+      {day ? <time dateTime={t.due_at}>{day.split("-").reverse().slice(0, 2).join("/")}</time> : "Chưa có hạn"}
     </button>
   );
 }
@@ -400,7 +406,7 @@ function Table({
           {items.map((t) => {
             const count = t.checklist.length,
               ticked = t.checklist.filter((i) => i.done).length,
-              n = t.depends_on?.length ?? 0,
+              n = new Set(t.depends_on).size,
               waiting = s.waiting(t).length;
             const expand = () => s.setOpen(toggle(s.open, t.id));
             const columns: Record<Column, ReactNode> = {

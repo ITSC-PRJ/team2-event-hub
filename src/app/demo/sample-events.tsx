@@ -8,7 +8,6 @@ import type { Sheet } from "@/lib/mastersheet";
 import fixture from "./workshops.json";
 import { demoHandoff } from "./demo-handoff";
 import { reconcileHandoffs } from "@/lib/task-handoff";
-import { isPostReady } from "@/types/database";
 
 const examples = (fixture as Sheet[]).map((sheet): Sheet => ({
   ...sheet,
@@ -40,13 +39,13 @@ export function Demo() {
             )
               return {
                 ...saved,
-                tasks: reconcileHandoffs(saved.tasks, saved.tasks, b.event.id, isPostReady),
+                tasks: reconcileHandoffs(saved.tasks, saved.tasks, b.event.id),
               };
           }
         } catch {
           setStorageError(true);
         }
-        return { ...b, tasks: reconcileHandoffs(b.tasks, b.tasks, b.event.id, isPostReady) };
+        return { ...b, tasks: reconcileHandoffs(b.tasks, b.tasks, b.event.id) };
       }),
     );
     setLoaded(true);

@@ -1,4 +1,5 @@
-import type { Task, UpdateTaskPayload } from "@/types/database";
+import { getPostReadiness, getTaskReadiness, type Task, type UpdateTaskPayload } from "@/types/database";
+import { waitingInputs } from "@/lib/event-view";
 import type { Member, Work } from "@/lib/mastersheet";
 import type { EventInfo, ResultKind, Submission } from "@/lib/event-view";
 
@@ -128,73 +129,61 @@ export function compareText(before: string, after: string) {
   }
   return out;
 }
-// Pass the complete event list to the shared helper once #11 lands.
-export function publication(
-  task: Work,
-  tasks: Work[],
-  eventId: string,
-  ready: (task: Task, tasks: Task[]) => boolean,
-) {
-  const row = (item: Work) => ({
+// Demo rows lack some DB metadata. Keep real event IDs so cross-event links fail closed.
+function asTask(item: Work, eventId: string): Task {
+  return {
     ...item,
-    event_id: eventId,
+    event_id: item.event_id ?? eventId,
     created_at: "",
     impact_response: null,
     requires_approval: item.requires_approval ?? true,
     depends_on: item.depends_on ?? [],
-    change_version: 0,
+    change_version: item.change_version ?? 0,
     review_history: [],
-  });
-  const waiting = (task.depends_on ?? []).filter((id) => {
-    const source = tasks.find((t) => t.id === id);
-    return !source || source.id === task.id || source.status !== "approved" || source.needs_review;
-  });
+  };
+}
+
+export function publication(task: Work, tasks: Work[], eventId: string) {
+  const row = asTask(task, eventId);
+  const rows = tasks.map((item) => asTask(item, eventId));
+  const waiting = waitingInputs(row, new Map(rows.map((item) => [item.id, item])));
+  const reasons: string[] = [];
+  let candidate = row;
+
   if (kindOf(task) === "publication") {
-    const inputs = tasks.filter((x) => task.depends_on?.includes(x.id));
+    // Project the reviewed assets only. The assignee must still finish the publishing task.
+    const inputs = tasks.filter((x) =>
+      x.id !== task.id && (x.event_id ?? eventId) === row.event_id && row.depends_on.includes(x.id),
+    );
     const captions = inputs.filter((x) => ["caption", "combined"].includes(kindOf(x)));
     const posters = inputs.filter((x) => ["poster", "combined"].includes(kindOf(x)));
-    const caption = captions.length === 1 ? captions[0].caption_text?.trim() : undefined;
-    const poster = posters.length === 1 ? posters[0].poster_url?.trim() : undefined;
-    const reasons: string[] = [];
-    if (!caption) reasons.push(captions.length > 1 ? "Chọn một thẻ caption" : "Thiếu caption");
-    if (!poster || !validPoster(poster))
-      reasons.push(posters.length > 1 ? "Chọn một thẻ poster" : "Thiếu link poster hợp lệ");
+    if (captions.length > 1) reasons.push("Chọn một thẻ caption");
+    if (posters.length > 1) reasons.push("Chọn một thẻ poster");
     if (!task.assignee_id) reasons.push("Chưa giao người đăng");
-    if (task.needs_review) reasons.push("Cần rà soát thông tin sự kiện");
     if (task.status === "blocked") reasons.push("Đang vướng");
-    for (const id of waiting)
-      reasons.push("Chờ " + (tasks.find((x) => x.id === id)?.title ?? "thẻ bị thiếu"));
-    for (const input of inputs)
-      if (
-        input.depends_on?.some(
-          (id) => !tasks.some((x) => x.id === id && x.status === "approved" && !x.needs_review),
-        )
-      )
+    for (const input of inputs) {
+      if (input.depends_on?.length && !getTaskReadiness(asTask(input, eventId), rows).ready)
         reasons.push(input.title + " còn chờ đầu vào");
-    // Read-only projection. The publishing task stays open until its owner finishes it.
-    const aggregate = {
-      ...row(task),
-      status: "approved" as const,
-      caption_text: caption ?? null,
-      poster_url: poster ?? null,
-    };
-    return {
-      publishable: !reasons.length && ready(aggregate, tasks.map(row)),
-      reasons,
-      waiting,
-      caption,
-      poster,
+    }
+    candidate = {
+      ...row,
+      status: "approved",
+      caption_text: captions.length === 1 ? captions[0].caption_text?.trim() || null : null,
+      poster_url: posters.length === 1 ? posters[0].poster_url?.trim() || null : null,
     };
   }
-  const reasons: string[] = [];
-  if (!task.caption_text?.trim()) reasons.push("Thiếu caption");
-  if (!task.poster_url?.trim()) reasons.push("Thiếu link poster");
-  else if (!validPoster(task.poster_url.trim())) reasons.push("Link poster không hợp lệ");
-  if (task.status !== "approved") reasons.push("Chưa duyệt bản hiện tại");
-  if (task.needs_review) reasons.push("Cần rà soát thông tin sự kiện");
-  if (waiting.length) reasons.push("Còn chờ đầu vào");
-  const publishable = !reasons.length && ready(row(task), tasks.map(row));
-  return { publishable, reasons, waiting, caption: task.caption_text, poster: task.poster_url };
+  const result = getPostReadiness(candidate, rows);
+  reasons.push(...result.missingReasons);
+  // #11 checks presence. The UI also requires a usable HTTP(S) URL.
+  if (candidate.poster_url?.trim() && !validPoster(candidate.poster_url.trim()))
+    reasons.push("Link poster không hợp lệ");
+  return {
+    publishable: result.ready && !reasons.length,
+    reasons,
+    waiting,
+    caption: candidate.caption_text,
+    poster: candidate.poster_url,
+  };
 }
 
 // Edits, bulk assignments, event changes and drawer actions share this transition.
@@ -203,7 +192,6 @@ export function reconcileHandoffs(
   previous: Work[],
   next: Work[],
   eventId: string,
-  ready: Parameters<typeof publication>[3],
 ): Work[] {
   const oldById = new Map(previous.map((t) => [t.id, t]));
   const byId = new Map(next.map((t) => [t.id, t]));
@@ -262,7 +250,7 @@ export function reconcileHandoffs(
     let reopened = false;
     for (const item of completed) {
       const index = changed.indexOf(item);
-      if (index < 0 || publication(item, changed, eventId, ready).publishable) continue;
+      if (index < 0 || publication(item, changed, eventId).publishable) continue;
       changed[index] = {
         ...item,
         status: "in_progress",

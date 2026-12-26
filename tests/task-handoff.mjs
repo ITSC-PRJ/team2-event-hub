@@ -1,7 +1,5 @@
-// node --experimental-strip-types --test tests/task-handoff.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isPostReady } from "../src/types/database.ts";
 import { reconcileHandoffs } from "../src/lib/task-handoff.ts";
 import { progressOf } from "../src/lib/event-view.ts";
 import { compareText, renderCaption, kindOf } from "../src/lib/task-handoff.ts";
@@ -23,9 +21,9 @@ const owner = taskAccess(task, { id: "A", role: "member" });
 const lead = taskAccess(task, { id: "B", role: "dept_lead", department: "media" });
 const submit = { type: "submit", caption: "Bài viết", poster: "https://example.org/v1" };
 const approve = { type: "approve", note: "" };
-const publicationOf = (row, rows = []) => publication(row, rows, "talk", isPostReady);
+const publicationOf = (row, rows = []) => publication(row, rows, "talk");
 
-const sync = (before, after) => reconcileHandoffs(before, after, "talk", isPostReady);
+const sync = (before, after) => reconcileHandoffs(before, after, "talk");
 const approvedCopy = {
   ...task,
   id: "copy",
@@ -278,4 +276,38 @@ test("Reject API errors and inconsistent or missing response rows", async (ctx) 
     await assert.rejects(patchTask(task.id, task.event_id, { status: "approved" }));
     ctx.mock.restoreAll();
   }
+});
+
+test("A reviewed asset from another event cannot supply the linked post", () => {
+  const foreign = { ...artwork, event_id: "different" };
+  const result = publicationOf(publish, [approvedCopy, foreign]);
+  assert.equal(result.publishable, false);
+  assert.equal(result.poster, null);
+  assert.deepEqual(result.waiting, ["art"]);
+  assert.ok(result.reasons.includes("Thẻ phụ thuộc không cùng sự kiện"));
+});
+
+test("Shared checks keep input readiness separate from URL validity, review and publication", () => {
+  const post = { ...publish, status: "todo", depends_on: ["copy", "art", "art"] };
+  const bad = publicationOf(post, [approvedCopy, { ...artwork, poster_url: "invalid" }]);
+  assert.deepEqual(bad.waiting, []);
+  assert.equal(bad.publishable, false);
+  assert.deepEqual(bad.reasons, ["Link poster không hợp lệ"]);
+  assert.equal(publicationOf(post, [approvedCopy, artwork]).publishable, true);
+  assert.equal(post.status, "todo");
+  const direct = { ...task, caption_text: "Bài mời", poster_url: artwork.poster_url };
+  assert.deepEqual(publicationOf(direct).reasons, ["Chưa được duyệt"]);
+});
+
+test("Form + caption + poster: stale poster reopens the post until its owner finishes again", () => {
+  const form = { ...task, id: "form", result_kind: "result", status: "approved" };
+  const post = { ...publish, depends_on: ["form", "copy", "art"] };
+  const before = [form, approvedCopy, artwork, post];
+  assert.equal(progressOf(before).percent, 100);
+  const after = sync(before, [form, approvedCopy, { ...artwork, needs_review: true }, post]);
+  assert.equal(progressOf(after).percent, 50);
+  const restored = sync(after, [form, approvedCopy, artwork, after[3]]);
+  assert.equal(progressOf(restored).percent, 75);
+  assert.equal(publicationOf(restored[3], restored).publishable, true);
+  assert.equal(restored[3].status, "in_progress");
 });

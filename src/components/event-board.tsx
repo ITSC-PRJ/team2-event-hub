@@ -330,7 +330,7 @@ function Controls({ s, createTask }: { s: SheetUI; createTask?: ReactNode }) {
         <small className="muted">
           {s.visible.length}/{sheet.tasks.length} việc
         </small>
-        {(s.filtered || f.team || f.sort !== "group") && (
+        {(s.filtered || f.sort !== "group") && (
           <button className="textlink" onClick={s.clear}>
             Xóa lọc
           </button>

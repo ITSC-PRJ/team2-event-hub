@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { reconcileHandoffs } from "@/lib/task-handoff";
-import { isPostReady } from "@/types/database";
-import { complete, departments, normalize, taskLabel } from "@/lib/event-view";
+import { complete, departments, normalize, taskLabel, waitingInputs } from "@/lib/event-view";
 import { teams, lineage, type Panel, type Sheet, type Work } from "@/lib/mastersheet";
 
 export const quickLabels = {
@@ -49,7 +48,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
   function commitTask(next: Work) {
     const commit = (current: Sheet) => {
       const items = current.tasks.map((t) => (t.id === next.id ? next : t));
-      return { ...current, tasks: reconcileHandoffs(current.tasks, items, current.event.id, isPostReady) };
+      return { ...current, tasks: reconcileHandoffs(current.tasks, items, current.event.id) };
     };
     if (sample) onSampleChange?.(commit(sample));
     else setConfirmed((prev) => commit(prev ?? initial));
@@ -108,7 +107,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     }
   }
   function update(next: Sheet) {
-    const result = { ...next, tasks: reconcileHandoffs(sheet.tasks, next.tasks, next.event.id, isPostReady) };
+    const result = { ...next, tasks: reconcileHandoffs(sheet.tasks, next.tasks, next.event.id) };
     if (sample) onSampleChange?.(result);
     else setDraft(result);
   }
@@ -157,13 +156,10 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     return t.department === id || nodes.get(t.section)?.some((g) => g.id === id);
   }
   function waiting(t: Work) {
-    return (t.depends_on ?? []).filter((id) => {
-      const input = byId.get(id);
-      return !input || !complete(input);
-    });
+    return waitingInputs(t, byId);
   }
   function due(t: Work) {
-    if (!t.due_at) return 3;
+    if (!t.due_at || Number.isNaN(Date.parse(t.due_at))) return 3;
     if (!now || complete(t)) return 0;
     const ms = Date.parse(t.due_at) - now;
     return ms < 0 ? 1 : ms <= 48 * 3600000 ? 2 : 0;
@@ -197,7 +193,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     }
   }
   const { query, team, phase, owners, states, quick, sort, desc } = filters;
-  const filtered = !!(query || phase || owners.length || states.length || filters.due || quick !== "all");
+  const filtered = !!(query || team || phase || owners.length || states.length || filters.due || quick !== "all");
   const folded = filtered ? filteredClosed : closed;
   const fold = filtered ? setFilteredClosed : setClosed;
   const keys = [...teams, ...sections.map((g) => g.id)];
@@ -215,7 +211,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     visible.sort((a, b) => {
       const diff =
         sort === "day"
-          ? Date.parse(a.due_at) - Date.parse(b.due_at)
+          ? (Date.parse(a.due_at) || 0) - (Date.parse(b.due_at) || 0)
           : sort === "status"
             ? taskLabel(a).localeCompare(taskLabel(b), "vi")
             : a[sort].localeCompare(b[sort], "vi");

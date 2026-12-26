@@ -1,7 +1,6 @@
-// Node 22.6+ · node --experimental-strip-types --test tests/event-view.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canUseInput, groupEvent, localDue, sectionLead } from "../src/lib/mastersheet.ts";
+import { dayOf, canUseInput, groupEvent, localDue, sectionLead } from "../src/lib/mastersheet.ts";
 import {
   deadline,
   eventDate,
@@ -9,6 +8,8 @@ import {
   progressOf,
   projectProgress,
   taskLabel,
+  taskStatus,
+  waitingInputs,
 } from "../src/lib/event-view.ts";
 
 test("Server reads exclude downstream completion when a required source is stale or missing", () => {
@@ -37,7 +38,9 @@ test("only approval without a pending recheck counts across all views", () => {
     { status: "in_review", needs_review: false },
   ];
   assert.deepEqual(progressOf(tasks), { done: 1, total: 3, percent: 33 });
-  assert.equal(taskLabel(tasks[1]), "Cần rà soát");
+  assert.equal(taskStatus(tasks[1]), "Đã duyệt");
+  assert.equal(taskLabel(tasks[1]), "Đã duyệt · Cần rà soát");
+  assert.equal(taskStatus({ ...tasks[1], status: "changes_requested" }), "Cần sửa lại");
   assert.equal(taskLabel({ ...tasks[0], requires_approval: false }), "Hoàn thành");
   assert.equal(taskLabel({ ...tasks[0], requires_approval: true }), "Đã duyệt");
 });
@@ -75,4 +78,23 @@ test("a dependency cannot point back to the edited task", () => {
   assert.equal(canUseInput(tasks, "a", "a"), false);
   assert.equal(canUseInput(tasks, "c", "a"), false);
   assert.equal(canUseInput(tasks, "a", "c"), true);
+});
+
+test("Missing and malformed deadlines stay editable, without invalid date exceptions", () => {
+  for (const due of [undefined, null, "", "not-a-date"]) {
+    assert.equal(dayOf(due), "");
+    assert.equal(deadline(due), "Chưa có hạn");
+    assert.equal(localDue("2027-01-10", due), "2027-01-10T18:00:00+07:00");
+  }
+});
+
+test("Pending IDs match #11 for duplicates, self references, other events and missing rows", () => {
+  const task = { id: "post", event_id: "A", status: "approved", needs_review: false,
+    depends_on: ["post", "absent", "other", "other", "done"] };
+  const byId = new Map([
+    ["post", task],
+    ["other", { ...task, id: "other", event_id: "B" }],
+    ["done", { ...task, id: "done" }],
+  ]);
+  assert.deepEqual(waitingInputs(task, byId), ["post", "absent", "other"]);
 });

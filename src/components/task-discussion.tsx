@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { publication } from "@/lib/task-handoff";
-import { isPostReady } from "@/types/database";
 import { AtSign, Hash, Reply, Send, MessageCircle, CheckCheck } from "lucide-react";
 import type { Sheet, Work } from "@/lib/mastersheet";
 import { complete, normalize, type TaskComment } from "@/lib/event-view";
@@ -370,7 +369,7 @@ export function pendingNotice(t: Work, profile: string, tasks: Work[]) {
     t.assignee_id === profile &&
     t.result_kind === "publication" &&
     !complete(t) &&
-    publication(t, tasks, "demo", isPostReady).publishable
+    publication(t, tasks, "demo").publishable
   )
     return "Bài đăng sẵn sàng";
   if (t.status === "in_review" && profile === "Gia Hội") return "Có bản nộp chờ duyệt";

@@ -38,12 +38,17 @@ export type Panel = {
   id?: string;
 };
 
-export function dayOf(iso: string) {
-  // All event dates and deadline inputs use Vietnam time, including in a different browser time zone.
-  return new Date(Date.parse(iso) + 7 * 3600000).toISOString().slice(0, 10);
+// Event dates and deadline inputs always use Vietnam time.
+function localIso(iso?: string | null) {
+  if (!iso) return "";
+  const date = new Date(Date.parse(iso) + 7 * 3600000);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+export function dayOf(iso?: string | null) {
+  return localIso(iso).slice(0, 10);
 }
 export function localDue(day: string, prior?: string) {
-  const time = prior ? new Date(Date.parse(prior) + 7 * 3600000).toISOString().slice(11, 19) : "18:00:00";
+  const time = localIso(prior).slice(11, 19) || "18:00:00";
   return day + "T" + time + "+07:00";
 }
 

@@ -71,6 +71,8 @@ export function getEvent(id: string) {
     const names = new Map(event_members.map((m) => [m.user_id, m.display_name]));
     const board: BoardTask[] = tasks.map((t) => ({
       id: t.id,
+      event_id: t.event_id,
+      change_version: t.change_version,
       department: t.department,
       title: t.title,
       description: t.description,

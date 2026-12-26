@@ -1,3 +1,9 @@
+import {
+  calculateProgress,
+  getTaskReadiness,
+  getTaskStatusLabel,
+  isTaskCompleted,
+} from "@/types/database";
 import type { Event, EventStatus, Task, TaskStatus } from "@/types/database";
 
 export const eventLabels: Record<EventStatus, string> = {
@@ -12,20 +18,31 @@ export const departments = {
   tech: "Tech",
 } as const;
 
-export const taskLabels: Record<TaskStatus, string> = {
-  todo: "Chưa làm",
-  in_progress: "Đang làm",
-  in_review: "Chờ duyệt",
-  approved: "Đã duyệt",
-  changes_requested: "Cần sửa",
-  blocked: "Đang vướng",
-};
+export const taskLabels = Object.fromEntries(
+  (["todo", "in_progress", "in_review", "approved", "changes_requested", "blocked"] as TaskStatus[])
+    .map((status) => [status, getTaskStatusLabel({ status, requires_approval: true })]),
+);
 
 export type EventInfo = Pick<Event, "id" | "title" | "event_date" | "start_time" | "location" | "status"> & {
   kind?: string;
   speaker?: string | null;
 };
 type TaskState = Pick<Task, "status" | "needs_review">;
+type ReadinessRow = TaskState & Pick<Task, "id"> & Partial<Pick<Task, "event_id" | "title" | "depends_on">>;
+
+// #11 returns reasons, but the board also needs IDs to link each pending input.
+// Look up one source at a time so filtering the board never hides dependencies.
+export function waitingInputs(task: ReadinessRow, byId: ReadonlyMap<string, ReadinessRow>) {
+  const event_id = task.event_id ?? "";
+  return [...new Set(task.depends_on)].filter((id) => {
+    const source = byId.get(id);
+    return !getTaskReadiness(
+      { id: task.id, event_id, depends_on: [id] },
+      source ? [{ ...source, title: source.title ?? "", event_id: source.event_id ?? event_id }] : [],
+    ).ready;
+  });
+}
+
 // Keep the event list and detail in sync when a notification updates an input
 // before the linked publishing task is updated. This never writes to Supabase.
 export function projectProgress<
@@ -35,11 +52,7 @@ export function projectProgress<
   const byId = new Map(tasks.map((t) => [t.id, t]));
   return tasks.map((t) => {
     if (!complete(t) || t.requires_approval !== false || !t.depends_on?.length) return t;
-    const waiting = t.depends_on.some((id) => {
-      const source = byId.get(id);
-      return id === t.id || !source || !complete(source);
-    });
-    return waiting ? { ...t, status: "in_progress" as const } : t;
+    return waitingInputs(t, byId).length ? { ...t, status: "in_progress" as const } : t;
   });
 }
 export type EventSummary = EventInfo & {
@@ -112,6 +125,8 @@ export type BoardTask = Pick<
   | "used_fields"
 > & {
   owner: string;
+  event_id?: string;
+  change_version?: number;
   requires_approval?: boolean;
   version?: number;
   history?: string[];
@@ -126,23 +141,20 @@ export type BoardTask = Pick<
   depends_on?: string[];
 };
 
-export function complete(task: TaskState) {
-  return task.status === "approved" && !task.needs_review;
-}
+export const complete = isTaskCompleted;
 
 export function progressOf(tasks: TaskState[]) {
-  const done = tasks.filter(complete).length;
-  return {
-    done,
-    total: tasks.length,
-    percent: tasks.length ? Math.round((100 * done) / tasks.length) : 0,
-  };
+  const { completed: done, total, percent } = calculateProgress(tasks);
+  return { done, total, percent };
 }
 
+export function taskStatus(task: BoardTask) {
+  return getTaskStatusLabel({ status: task.status, requires_approval: task.requires_approval ?? true });
+}
+
+// Text-only contexts (dependency links, CSV) cannot show the separate review badge.
 export function taskLabel(task: BoardTask) {
-  if (task.needs_review) return "Cần rà soát";
-  if (task.status === "approved" && task.requires_approval === false) return "Hoàn thành";
-  return taskLabels[task.status];
+  return taskStatus(task) + (task.needs_review ? " · Cần rà soát" : "");
 }
 
 export function normalize(value: string) {
@@ -168,6 +180,7 @@ const localTime = new Intl.DateTimeFormat("vi-VN", {
   hourCycle: "h23",
 });
 
-export function deadline(iso: string) {
-  return localTime.format(new Date(iso));
+export function deadline(iso?: string | null) {
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(ms) ? "Chưa có hạn" : localTime.format(ms);
 }
