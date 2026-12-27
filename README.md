@@ -118,7 +118,7 @@ npx shadcn@latest add card input dialog
 
 | Thành viên | Link GitHub cá nhân | Phần việc phụ trách |
 |---|---|---|
-| Thành viên 1 | Cập nhật | Cập nhật |
-| Thành viên 2 | Cập nhật | Cập nhật |
-| Thành viên 3 | Cập nhật | Cập nhật |
-| Thành viên 4 | Cập nhật | Cập nhật |
+|  Đức | DucTheDucky | Cập nhật |
+| Hội | dothigiahoifw-dev | Cập nhật |
+| Đông | donghanvo9988-dot | Cập nhật |
+| Tâm | HyphaeHaze | Cập nhật |
