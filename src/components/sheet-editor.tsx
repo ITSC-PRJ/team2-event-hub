@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { departments, normalize, progressOf, taskLabel } from "@/lib/event-view";
+import type { ResultKind } from "@/lib/event-view";
+import { kindOf, kinds } from "@/lib/task-handoff";
+import { pendingNotice } from "./task-discussion";
 import {
   assign,
   canUseInput,
@@ -139,10 +142,10 @@ export function Editor({ s, panel }: Props) {
   if (["userFilter", "statusFilter", "dueFilter"].includes(type)) return <ColumnFilter s={s} kind={type} />;
   if (type === "reset")
     return form(
-      "Bỏ bản nháp",
+      s.demo ? "Đặt lại mẫu" : "Bỏ bản nháp",
       "Khôi phục dữ liệu ban đầu của sự kiện này?",
       s.resetDraft,
-      "Bỏ bản nháp",
+      s.demo ? "Đặt lại mẫu" : "Bỏ bản nháp",
       false,
       false,
     );
@@ -185,14 +188,27 @@ export function Editor({ s, panel }: Props) {
       </>,
     );
   if (type === "overview" || type === "bell") {
-    const list = type === "bell" ? tasks.filter((x) => x.needs_review) : s.visible;
+    const notice = (x: Work) =>
+      s.demo ? pendingNotice(x, s.profile, tasks) : x.needs_review ? "Cần rà soát" : "";
+    const list = type === "bell" ? tasks.filter(notice) : s.visible;
     return dialog(
-      type === "bell" ? "Việc cần rà soát" : "Xem nhanh · " + list.length + " việc",
+      type === "bell"
+        ? s.demo
+          ? "Thông báo · " + s.profile
+          : "Việc cần rà soát"
+        : "Xem nhanh · " + list.length + " việc",
       list.length
         ? list.map((x) => (
-            <button key={x.id} className="option" onClick={() => s.detail(x.id)}>
+            <button
+              key={x.id}
+              className="option"
+              onClick={() =>
+                s.detail(x.id, type === "bell" && notice(x).includes("trao đổi") ? "discussion" : undefined)
+              }
+            >
               <div>
                 <b>{x.title}</b>
+                {type === "bell" && <p className="textlink">{notice(x)}</p>}
                 <p className="hint">
                   {x.owner} · {taskLabel(x)} · {x.change || s.path(x.section)}
                 </p>
@@ -399,6 +415,19 @@ export function Editor({ s, panel }: Props) {
             placeholder="Mỗi dòng một bước"
           />
         </label>
+        <label>
+          Loại kết quả
+          <select name="kind" className="field" defaultValue={t ? kindOf(t) : "result"}>
+            {Object.entries(kinds).map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <small>
+            Caption và poster cần duyệt. Với việc đăng bài, chọn các thẻ nguồn ở phần điều kiện đầu vào.
+          </small>
+        </label>
         <label className="inlinecheck">
           <input type="checkbox" name="review" defaultChecked={t?.requires_approval} />
           Yêu cầu duyệt
@@ -438,7 +467,8 @@ export function Editor({ s, panel }: Props) {
           owner: fields.owner,
           assignee_id: fields.assignee_id,
           due_at: localDue(value("day"), t?.due_at),
-          requires_approval: f.has("review"),
+          result_kind: value("kind") as ResultKind,
+          requires_approval: value("kind") === "result" ? f.has("review") : value("kind") !== "publication",
           depends_on: f.getAll("dep").map(String),
           used_fields: [...(t?.used_fields.filter((k) => k !== "start_time") ?? [])],
           checklist: value("list")
@@ -452,6 +482,19 @@ export function Editor({ s, panel }: Props) {
             })),
         };
         if (f.has("time")) next.used_fields.push("start_time");
+        if (
+          t &&
+          kindOf(t) !== next.result_kind &&
+          (t.version ||
+            t.caption_text ||
+            t.poster_url ||
+            t.status === "approved" ||
+            t.status === "in_review") &&
+          !window.confirm(
+            "Đổi loại kết quả sẽ hủy hiệu lực bản nộp và bàn giao hiện tại. Lịch sử vẫn được giữ. Tiếp tục?",
+          )
+        )
+          return;
         s.update({ ...sheet, tasks: t ? tasks.map((x) => (x === t ? next : x)) : [...tasks, next] });
         if (!t || t.section !== group) s.jump(group);
         else close();
@@ -573,7 +616,17 @@ export function Editor({ s, panel }: Props) {
           ...sheet,
           event: { ...event, start_time: hour },
           tasks: tasks.map((x) =>
-            affected.includes(x) ? { ...x, needs_review: true, change: event.start_time + " → " + hour } : x,
+            affected.includes(x)
+              ? {
+                  ...x,
+                  needs_review: true,
+                  change: event.start_time + " → " + hour,
+                  history: [
+                    ...(x.history ?? []),
+                    "Giờ bắt đầu thay đổi · " + event.start_time + " → " + hour,
+                  ],
+                }
+              : x,
           ),
         });
         s.clear();
@@ -583,73 +636,5 @@ export function Editor({ s, panel }: Props) {
       preview ? "Áp dụng thử" : "Xem trước",
     );
   }
-  if (!t) return null;
-  const title =
-    type === "submit"
-      ? "Gửi bản nộp"
-      : type === "revise"
-        ? "Trả sửa"
-        : type === "block"
-          ? "Cần hỗ trợ"
-          : "Trao đổi";
-  return form(
-    title,
-    <>
-      <label>
-        {t.title}
-        <textarea
-          className="field"
-          name="body"
-          rows={4}
-          placeholder={type === "submit" ? "Nội dung hoặc kết quả" : "Nhập nội dung"}
-          required
-        />
-      </label>
-      {type === "submit" && (
-        <label>
-          Liên kết poster
-          <input className="field" type="url" name="poster" defaultValue={t.poster_url || ""} />
-        </label>
-      )}
-    </>,
-    (f) => {
-      const value = String(f.get("body")).trim();
-      if (!value) return fail("Nhập nội dung.");
-      const history = t.history ?? [];
-      if (type === "comment")
-        s.change(t.id, {
-          comments: [
-            ...(t.comments ?? []),
-            (members.find((m) => m.id === s.profile)?.name || "Bạn") + " · " + value,
-          ],
-        });
-      if (type === "block")
-        s.change(t.id, {
-          status: "blocked",
-          blocker_note: value,
-          history: [...history, "Cần hỗ trợ · " + value],
-        });
-      if (type === "revise")
-        s.change(t.id, {
-          status: "changes_requested",
-          review_note: value,
-          history: [...history, "Trả sửa · " + value],
-        });
-      if (type === "submit") {
-        const version = (t.version || 0) + 1,
-          poster = String(f.get("poster") || "");
-        if (poster && !/^https?:\/\//i.test(poster)) return fail("Dùng đường dẫn http hoặc https.");
-        s.change(t.id, {
-          status: "in_review",
-          needs_review: false,
-          version,
-          caption_text: value,
-          poster_url: poster || null,
-          history: [...history, "V" + version + " · " + value],
-        });
-      }
-      s.detail(t.id);
-    },
-    "Xác nhận",
-  );
+  return null;
 }

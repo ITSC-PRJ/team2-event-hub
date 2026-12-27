@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { complete, departments, normalize, taskLabel } from "@/lib/event-view";
+import { reconcileHandoffs } from "@/lib/task-handoff";
+import { complete, departments, normalize, taskLabel, waitingInputs } from "@/lib/event-view";
 import { teams, lineage, type Panel, type Sheet, type Work } from "@/lib/mastersheet";
 
 export const quickLabels = {
@@ -42,7 +43,16 @@ export function toggle<T>(items: T[], id: T) {
 export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sheet) => void) {
   const params = useSearchParams();
   const [draft, setDraft] = useState<Sheet>();
-  const sheet = sample ?? draft ?? initial;
+  const [confirmed, setConfirmed] = useState<Sheet>();
+  const sheet = sample ?? draft ?? confirmed ?? initial;
+  function commitTask(next: Work) {
+    const commit = (current: Sheet) => {
+      const items = current.tasks.map((t) => (t.id === next.id ? next : t));
+      return { ...current, tasks: reconcileHandoffs(current.tasks, items, current.event.id) };
+    };
+    if (sample) onSampleChange?.(commit(sample));
+    else setConfirmed((prev) => commit(prev ?? initial));
+  }
   const { tasks, sections, event } = sheet;
   const mode: Mode =
     params.get("view") === "grid" ? "grid" : params.get("view") === "kanban" ? "kanban" : "work";
@@ -97,8 +107,9 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     }
   }
   function update(next: Sheet) {
-    if (sample) onSampleChange?.(next);
-    else setDraft(next);
+    const result = { ...next, tasks: reconcileHandoffs(sheet.tasks, next.tasks, next.event.id) };
+    if (sample) onSampleChange?.(result);
+    else setDraft(result);
   }
   function resetDraft() {
     setDraft(undefined);
@@ -112,11 +123,13 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
   function change(id: string, patch: Partial<Work>) {
     update({ ...sheet, tasks: tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) });
   }
-  function detail(id?: string) {
+  function detail(id?: string, pane?: string) {
     show(undefined);
     const url = new URL(window.location.href);
     if (id) url.searchParams.set("task", id);
     else url.searchParams.delete("task");
+    if (id && pane) url.searchParams.set("pane", pane);
+    else url.searchParams.delete("pane");
     window.history.replaceState(null, "", url.href);
   }
   function filter(patch: Partial<typeof defaults>) {
@@ -143,13 +156,10 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     return t.department === id || nodes.get(t.section)?.some((g) => g.id === id);
   }
   function waiting(t: Work) {
-    return (t.depends_on ?? []).filter((id) => {
-      const input = byId.get(id);
-      return !input || !complete(input);
-    });
+    return waitingInputs(t, byId);
   }
   function due(t: Work) {
-    if (!t.due_at) return 3;
+    if (!t.due_at || Number.isNaN(Date.parse(t.due_at))) return 3;
     if (!now || complete(t)) return 0;
     const ms = Date.parse(t.due_at) - now;
     return ms < 0 ? 1 : ms <= 48 * 3600000 ? 2 : 0;
@@ -183,7 +193,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     }
   }
   const { query, team, phase, owners, states, quick, sort, desc } = filters;
-  const filtered = !!(query || phase || owners.length || states.length || filters.due || quick !== "all");
+  const filtered = !!(query || team || phase || owners.length || states.length || filters.due || quick !== "all");
   const folded = filtered ? filteredClosed : closed;
   const fold = filtered ? setFilteredClosed : setClosed;
   const keys = [...teams, ...sections.map((g) => g.id)];
@@ -201,7 +211,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     visible.sort((a, b) => {
       const diff =
         sort === "day"
-          ? Date.parse(a.due_at) - Date.parse(b.due_at)
+          ? (Date.parse(a.due_at) || 0) - (Date.parse(b.due_at) || 0)
           : sort === "status"
             ? taskLabel(a).localeCompare(taskLabel(b), "vi")
             : a[sort].localeCompare(b[sort], "vi");
@@ -238,6 +248,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     update,
     change,
     resetDraft,
+    commitTask,
     dirty: !!draft,
     demo: !!sample,
     mode,
@@ -269,6 +280,7 @@ export function useSheet(initial: Sheet, sample?: Sheet, onSampleChange?: (s: Sh
     save,
     detail,
     taskId: params.get("task"),
+    pane: params.get("pane"),
     byId,
     path,
     belongs,
