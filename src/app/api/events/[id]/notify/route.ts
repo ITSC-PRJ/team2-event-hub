@@ -144,15 +144,34 @@ export async function POST(
     );
   }
 
-  const { error: updateEventErr } = await supabase
+  const rawCurrentValue = event[field];
+  let updateQuery = supabase
     .from("events")
     .update({ [field]: newValue })
     .eq("id", id);
+
+  updateQuery =
+    rawCurrentValue === null
+      ? updateQuery.is(field, null)
+      : updateQuery.eq(field, rawCurrentValue);
+
+  const { data: updatedEvent, error: updateEventErr } = await updateQuery
+    .select("id")
+    .maybeSingle();
 
   if (updateEventErr) {
     return NextResponse.json(
       { error: "Không lưu được thay đổi sự kiện." },
       { status: 500 },
+    );
+  }
+  if (!updatedEvent) {
+    return NextResponse.json(
+      {
+        error:
+          "Thông tin sự kiện vừa được cập nhật bởi thao tác khác. Vui lòng tải lại trang trước khi gửi.",
+      },
+      { status: 409 },
     );
   }
 
@@ -225,11 +244,15 @@ export async function POST(
     email_sent: boolean;
   }[] = [];
 
+  let realEmailCalls = 0;
   for (const task of deliverableTasks) {
     const member = memberByUserId.get(task.assignee_id);
     let emailSent = false;
 
     if (member?.email) {
+      if (realEmailCalls > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 550));
+      }
       const taskUrl = buildTaskDeepLink(baseUrl, id, task.id);
       const email = buildEventChangeEmail({
         eventTitle: event.title,
@@ -248,6 +271,9 @@ export async function POST(
         apiKey: resendApiKey,
         from: resendFrom,
       });
+      if (result.status !== "skipped") {
+        realEmailCalls += 1;
+      }
       emailResults.push(result);
       emailSent = result.status === "sent";
     } else {

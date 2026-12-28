@@ -153,3 +153,53 @@ test("summarizeEmailStatus reports skipped, sent, partial, and failed accurately
     "failed",
   );
 });
+
+test("sendResendEmail skips .local demo emails without calling fetch", async () => {
+  let called = false;
+  const result = await notify.sendResendEmail({
+    to: "mc.demo@itsc.local",
+    subject: "S",
+    text: "T",
+    html: "<p>H</p>",
+    apiKey: "re_test_key",
+    fetchImpl: async () => {
+      called = true;
+      return new Response("{}", { status: 200 });
+    },
+  });
+  assert.equal(called, false);
+  assert.deepEqual(result, {
+    ok: false,
+    status: "skipped",
+    reason: "local_demo_email",
+  });
+});
+
+test("sendResendEmail retries once on HTTP 429 and succeeds", async () => {
+  let attempts = 0;
+  const result = await notify.sendResendEmail({
+    to: "mc@example.com",
+    subject: "S",
+    text: "T",
+    html: "<p>H</p>",
+    apiKey: "re_test_key",
+    retryDelayMs: 0,
+    fetchImpl: async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return new Response(JSON.stringify({ message: "Too many requests" }), {
+          status: 429,
+        });
+      }
+      return new Response(JSON.stringify({ id: "email-retry-ok" }), {
+        status: 200,
+      });
+    },
+  });
+  assert.equal(attempts, 2);
+  assert.deepEqual(result, {
+    ok: true,
+    status: "sent",
+    id: "email-retry-ok",
+  });
+});

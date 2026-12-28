@@ -231,6 +231,12 @@ export type ResendEmailResult =
   | { ok: true; status: "sent"; id: string | null }
   | { ok: false; status: "skipped" | "failed"; reason: string };
 
+const LOCAL_DEMO_DOMAIN_RE = /\.(local|invalid|localhost)$/i;
+
+export function isLocalDemoEmail(email: string): boolean {
+  return LOCAL_DEMO_DOMAIN_RE.test(email.trim());
+}
+
 export async function sendResendEmail(params: {
   to: string;
   subject: string;
@@ -239,6 +245,7 @@ export async function sendResendEmail(params: {
   apiKey?: string | null;
   from?: string | null;
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
 }): Promise<ResendEmailResult> {
   const apiKey = (params.apiKey ?? "").trim();
   if (!apiKey) {
@@ -250,48 +257,64 @@ export async function sendResendEmail(params: {
     return { ok: false, status: "skipped", reason: "invalid_recipient_email" };
   }
 
+  if (isLocalDemoEmail(recipient)) {
+    return { ok: false, status: "skipped", reason: "local_demo_email" };
+  }
+
   const from =
     (params.from ?? "").trim() || "ITSC EventFlow <onboarding@resend.dev>";
   const fetcher = params.fetchImpl ?? fetch;
+  const retryDelayMs = params.retryDelayMs ?? 600;
 
-  try {
-    const response = await fetcher("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [recipient],
-        subject: params.subject,
-        text: params.text,
-        html: params.html,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetcher("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [recipient],
+          subject: params.subject,
+          text: params.text,
+          html: params.html,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
 
-    const payload = await response.json().catch(() => null);
-    if (!response.ok) {
-      const reason =
-        typeof payload?.message === "string"
-          ? payload.message
-          : `http_${response.status}`;
-      return { ok: false, status: "failed", reason };
+      const payload = await response.json().catch(() => null);
+      if (response.status === 429 && attempt === 0) {
+        if (retryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        }
+        continue;
+      }
+
+      if (!response.ok) {
+        const reason =
+          typeof payload?.message === "string"
+            ? payload.message
+            : `http_${response.status}`;
+        return { ok: false, status: "failed", reason };
+      }
+
+      return {
+        ok: true,
+        status: "sent",
+        id: typeof payload?.id === "string" ? payload.id : null,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        status: "failed",
+        reason: error instanceof Error ? error.message : "network_error",
+      };
     }
-
-    return {
-      ok: true,
-      status: "sent",
-      id: typeof payload?.id === "string" ? payload.id : null,
-    };
-  } catch (error) {
-    return {
-      ok: false,
-      status: "failed",
-      reason: error instanceof Error ? error.message : "network_error",
-    };
   }
+
+  return { ok: false, status: "failed", reason: "http_429" };
 }
 
 export function summarizeEmailStatus(

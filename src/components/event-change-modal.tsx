@@ -16,6 +16,7 @@ import type {
   Task,
   UsedField,
 } from "@/types/database";
+import "./notifications.css";
 
 type EventSummaryFields = {
   id: string;
@@ -36,7 +37,7 @@ const EMAIL_STATUS_TEXT: Record<NotifyEventChangeResult["email_status"], string>
   {
     sent: "Đã gửi email Resend thành công.",
     partial: "Email Resend gửi được một phần (chuông Realtime vẫn đủ).",
-    skipped: "Bỏ qua email (chưa có key hoặc chưa gán email thành viên).",
+    skipped: "Bỏ qua email (chưa có key hoặc chưa gán email thật cho thành viên).",
     failed:
       "Gửi email Resend thất bại — thông báo chuông Realtime vẫn hoạt động bình thường.",
   };
@@ -56,6 +57,11 @@ export function EventChangeModal({
   const [newValue, setNewValue] = useState(getCurrentValue(event, "start_time"));
   const [previewTasks, setPreviewTasks] = useState<Task[] | null>(null);
   const [previewValue, setPreviewValue] = useState<string>("");
+  const [submittedChange, setSubmittedChange] = useState<{
+    field: UsedField;
+    oldValue: string;
+    newValue: string;
+  } | null>(null);
   const [result, setResult] = useState<NotifyEventChangeResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,6 +73,7 @@ export function EventChangeModal({
     setNewValue(getCurrentValue(event, nextField));
     setPreviewTasks(null);
     setPreviewValue("");
+    setSubmittedChange(null);
     setResult(null);
     setError("");
     setBusy(false);
@@ -83,6 +90,7 @@ export function EventChangeModal({
     setNewValue(getCurrentValue(event, nextField));
     setPreviewTasks(null);
     setPreviewValue("");
+    setSubmittedChange(null);
     setResult(null);
     setError("");
   }
@@ -126,6 +134,11 @@ export function EventChangeModal({
         );
         setPreviewValue(validation.newValue);
       } else {
+        setSubmittedChange({
+          field: validation.field,
+          oldValue: validation.oldValue,
+          newValue: validation.newValue,
+        });
         setResult(body as NotifyEventChangeResult);
         setPreviewTasks(null);
         router.refresh();
@@ -168,9 +181,9 @@ export function EventChangeModal({
           locked={busy}
         >
           {!isAuthenticated || !canEdit ? (
-            <div className="space-y-3 text-sm text-slate-700">
-              <div className="note warm flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div>
+              <div className="note warm flex">
+                <AlertCircle size={16} />
                 <p>
                   Chỉ <strong>Lead sự kiện (event_lead)</strong> đã đăng nhập
                   mới có quyền đổi thông tin và gửi thông báo Realtime/Email cho
@@ -192,13 +205,17 @@ export function EventChangeModal({
                 )}
               </div>
             </div>
-          ) : result ? (
-            <div className="space-y-3 text-sm">
-              <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <div className="space-y-1">
-                  <p className="font-semibold">
-                    Đã cập nhật {USED_FIELD_LABELS[field]}: {currentValue || "(trống)"} → {newValue}
+          ) : result && submittedChange ? (
+            <div>
+              <div className="event-change-success">
+                <CheckCircle2 />
+                <div>
+                  <p>
+                    <strong>
+                      Đã cập nhật {USED_FIELD_LABELS[submittedChange.field]}:{" "}
+                      {submittedChange.oldValue || "(trống)"} →{" "}
+                      {submittedChange.newValue}
+                    </strong>
                   </p>
                   <p>
                     Đã gắn cờ <strong>Cần rà soát</strong> cho{" "}
@@ -206,11 +223,10 @@ export function EventChangeModal({
                   </p>
                   <p>
                     Đã gửi chuông Realtime cho{" "}
-                    <strong>{result.notified_user_ids.length}</strong> người phụ trách.
+                    <strong>{result.notified_user_ids.length}</strong> người phụ
+                    trách.
                   </p>
-                  <p className="text-xs text-emerald-800">
-                    {EMAIL_STATUS_TEXT[result.email_status]}
-                  </p>
+                  <p className="small">{EMAIL_STATUS_TEXT[result.email_status]}</p>
                 </div>
               </div>
               <div className="row divider">
@@ -225,13 +241,12 @@ export function EventChangeModal({
             </div>
           ) : (
             <form
-              className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 callNotify(!hasFreshPreview);
               }}
             >
-              <p className="note">
+              <p className="note" style={{ marginBottom: 14 }}>
                 Chỉ sửa <strong>1 trường</strong> mỗi lần để hệ thống lọc chính
                 xác thẻ nào khai báo phụ thuộc (<code>used_fields</code>).
               </p>
@@ -252,12 +267,10 @@ export function EventChangeModal({
                 </select>
               </label>
 
-              <div className="text-xs text-slate-600">
+              <p className="event-change-current">
                 Giá trị hiện tại:{" "}
-                <strong className="text-slate-900">
-                  {currentValue || "(trống)"}
-                </strong>
-              </div>
+                <strong>{currentValue || "(trống)"}</strong>
+              </p>
 
               <label>
                 {USED_FIELD_LABELS[field]} mới
@@ -277,19 +290,21 @@ export function EventChangeModal({
               </label>
 
               {hasFreshPreview && previewTasks && (
-                <div className="note space-y-2 text-sm">
-                  <p className="font-semibold">
-                    {previewTasks.length === 0
-                      ? "0 thẻ bị ảnh hưởng — không có thẻ nào khai báo phụ thuộc trường này."
-                      : `${previewTasks.length} thẻ sẽ bị gắn cờ Cần rà soát:`}
+                <div className="note" style={{ marginBottom: 12 }}>
+                  <p>
+                    <strong>
+                      {previewTasks.length === 0
+                        ? "0 thẻ bị ảnh hưởng — không có thẻ nào khai báo phụ thuộc trường này."
+                        : `${previewTasks.length} thẻ sẽ bị gắn cờ Cần rà soát:`}
+                    </strong>
                   </p>
                   {previewTasks.length > 0 && (
-                    <ul className="list-disc space-y-1 pl-5 text-xs">
+                    <ul className="event-change-list">
                       {previewTasks.map((task) => (
                         <li key={task.id}>
                           <strong>{task.title}</strong> ({task.department})
                           {!task.assignee_id && (
-                            <span className="text-amber-700">
+                            <span className="amber">
                               {" "}
                               · chưa gán người nhận thông báo
                             </span>
