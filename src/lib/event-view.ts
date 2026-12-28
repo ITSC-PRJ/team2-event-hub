@@ -4,7 +4,13 @@ import {
   getTaskStatusLabel,
   isTaskCompleted,
 } from "@/types/database";
-import type { Event, EventStatus, Task, TaskStatus } from "@/types/database";
+import type {
+  Event,
+  EventStatus,
+  ImpactResponse,
+  Task,
+  TaskStatus,
+} from "@/types/database";
 
 export const eventLabels: Record<EventStatus, string> = {
   active: "Đang triển khai",
@@ -127,6 +133,7 @@ export type BoardTask = Pick<
   owner: string;
   event_id?: string;
   change_version?: number;
+  impact_response?: ImpactResponse | null;
   requires_approval?: boolean;
   version?: number;
   history?: string[];

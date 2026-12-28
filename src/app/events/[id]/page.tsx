@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { EventBoard } from "@/components/event-board";
+import { EventChangeModal } from "@/components/event-change-modal";
 import { EventMessage } from "@/components/event-ui";
+import { NotificationBell } from "@/components/notification-bell";
 import { groupEvent } from "@/lib/mastersheet";
 import { getEvent, eventChoices } from "@/lib/events";
 
@@ -14,14 +16,31 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   if (!result.ok) return <EventMessage reason={result.reason} />;
   if (!result.data) notFound();
 
-  const { event, tasks, members } = result.data;
+  const { event, tasks, members, viewerId, authUserId, viewerRole } = result.data;
+  const canEditEvent = viewerRole === "event_lead";
+
   return (
     <Suspense fallback={<p role="status">Đang mở bảng công việc…</p>}>
       <EventBoard
         key={id}
-        viewerId={result.data.viewerId}
+        viewerId={viewerId}
         initial={groupEvent(event, tasks, members)}
         choices={choices.ok ? choices.data : [event]}
+        notificationBell={<NotificationBell initialUserId={authUserId} />}
+        editEvent={
+          <EventChangeModal
+            event={{
+              id: event.id,
+              title: event.title,
+              event_date: event.event_date,
+              start_time: event.start_time,
+              location: event.location,
+              speaker: event.speaker ?? null,
+            }}
+            canEdit={canEditEvent}
+            isAuthenticated={Boolean(authUserId)}
+          />
+        }
       />
     </Suspense>
   );
