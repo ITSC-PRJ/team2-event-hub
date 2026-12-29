@@ -103,6 +103,7 @@ export function getEvent(id: string) {
       name: m.display_name,
       department: m.department,
       role: m.role,
+      assignable: !!m.user_id,
     }));
     const viewerId = viewer?.user_id ?? null;
     return { event, tasks: projectProgress(board), members, viewerId };
