@@ -3,7 +3,13 @@ import type { BoardTask, EventInfo } from "@/lib/event-view";
 
 export const teams: Department[] = ["media", "event", "tech"];
 export const phases = ["Trước sự kiện", "Trong sự kiện", "Sau sự kiện"];
-export type Member = { id: string; name: string; role?: MemberRole; department?: Department };
+export type Member = {
+  id: string;
+  name: string;
+  role?: MemberRole;
+  department?: Department;
+  assignable?: boolean;
+};
 export type Group = {
   id: string;
   name: string;

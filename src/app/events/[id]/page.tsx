@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { CreateTaskForm } from "@/components/create-task-form";
 import { EventBoard } from "@/components/event-board";
 import { EventChangeModal } from "@/components/event-change-modal";
 import { EventMessage } from "@/components/event-ui";
@@ -26,6 +27,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         viewerId={viewerId}
         initial={groupEvent(event, tasks, members)}
         choices={choices.ok ? choices.data : [event]}
+        createTask={<CreateTaskForm eventId={event.id} members={members} />}
         notificationBell={<NotificationBell initialUserId={authUserId} />}
         editEvent={
           <EventChangeModal

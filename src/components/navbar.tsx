@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Info,
   LayoutGrid,
+  LogIn,
   PanelLeft,
   PanelLeftClose,
   UserRound,
@@ -169,6 +170,11 @@ export function Navbar({
                 <Info />
                 {demo ? "Về app" : "Bản mẫu"}
               </Link>
+              {!demo && (
+                <Link href="/login" className="icon" title="Đăng nhập hoặc đăng xuất" aria-label="Đăng nhập">
+                  <LogIn />
+                </Link>
+              )}
               {notificationBell}
               {avatar}
             </div>
