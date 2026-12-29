@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { EventBoard } from "@/components/event-board";
+import { CreateTaskForm } from "@/components/create-task-form";
 import { EventMessage } from "@/components/event-ui";
 import { groupEvent } from "@/lib/mastersheet";
 import { getEvent, eventChoices } from "@/lib/events";
@@ -22,6 +23,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         viewerId={result.data.viewerId}
         initial={groupEvent(event, tasks, members)}
         choices={choices.ok ? choices.data : [event]}
+        createTask={<CreateTaskForm eventId={event.id} members={members} />}
       />
     </Suspense>
   );
