@@ -1,0 +1,348 @@
+/* Scoped notification & impact-response styles inside .flow
+ * Uses >= (0,2,0) specificity so mastersheet.css `.flow button` / `.flow a` resets do not strip styling.
+ */
+
+.flow .notify-wrap {
+  position: relative;
+}
+
+.flow .notify-trigger {
+  position: relative;
+}
+
+.flow .notify-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.flow .notify-panel {
+  position: fixed;
+  top: 56px;
+  right: 12px;
+  z-index: 60;
+  width: min(360px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid #e0e4ef;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 18px 48px #19152c26;
+  color: var(--ink);
+}
+
+.flow .notify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #ebedf5;
+}
+
+.flow .notify-head strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #192343;
+}
+
+.flow .notify-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5630b5;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.flow .notify-action:hover:not(:disabled) {
+  background: #f0edff;
+}
+
+.flow .notify-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.flow .notify-body {
+  max-height: 65vh;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.flow .notify-empty {
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.flow .notify-empty strong {
+  color: #192343;
+}
+
+.flow .notify-error {
+  padding: 12px;
+  text-align: center;
+  color: #ad3948;
+  font-size: 13px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.flow .notify-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--violet);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.flow .notify-login-btn:hover {
+  background: #5132b7;
+  color: #ffffff;
+}
+
+.flow .notify-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.flow .notify-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: #ffffff;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.flow .notify-item:hover {
+  background: #f6f7fc;
+}
+
+.flow .notify-item.unread {
+  background: #f3efff;
+}
+
+.flow .notify-item.unread:hover {
+  background: #eae4ff;
+}
+
+.flow .notify-dot {
+  margin-top: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: #d7dce8;
+}
+
+.flow .notify-dot.unread {
+  background: var(--violet);
+}
+
+.flow .notify-item-content {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.flow .notify-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: #192343;
+  overflow-wrap: anywhere;
+}
+
+.flow .notify-diff {
+  font-size: 12px;
+  font-weight: 600;
+  color: #965308;
+}
+
+.flow .notify-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #66718b;
+}
+
+.flow .notify-mail-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #e4f7ef;
+  color: #087457;
+  font-weight: 600;
+}
+
+/* Impact response panel inside TaskDetailDrawer */
+.flow .impact-box {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.flow .impact-status {
+  font-size: 12px;
+  color: #7a4608;
+}
+
+.flow .impact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.flow .impact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #d8dce9;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  background: #ffffff;
+  color: #192343;
+  text-align: center;
+}
+
+.flow .impact-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.flow .impact-btn.updated {
+  background: #087457;
+  border-color: #087457;
+  color: #ffffff;
+}
+
+.flow .impact-btn.updated:hover:not(:disabled) {
+  background: #065d46;
+}
+
+.flow .impact-btn.not-affected {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+.flow .impact-btn.not-affected:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.flow .impact-btn.need-help {
+  background: #fff3db;
+  border-color: #e2b870;
+  color: #8c4d07;
+}
+
+.flow .impact-btn.need-help:hover:not(:disabled) {
+  background: #ffe8bd;
+}
+
+.flow .impact-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.flow .impact-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ad3948;
+}
+
+.flow .impact-error svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+.flow .impact-feedback {
+  font-size: 12px;
+  font-weight: 600;
+  color: #087457;
+}
+
+/* EventChangeModal helpers */
+.flow .event-change-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #064e3b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.flow .event-change-success svg {
+  width: 18px;
+  height: 18px;
+  color: #059669;
+  margin-top: 2px;
+}
+
+.flow .event-change-current {
+  font-size: 12.5px;
+  color: #555f77;
+  margin: -6px 0 12px;
+}
+
+.flow .event-change-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  display: grid;
+  gap: 3px;
+}

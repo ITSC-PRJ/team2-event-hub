@@ -84,6 +84,7 @@ export function getEvent(id: string) {
         ? t.checklist.filter((item) => item && typeof item.label === "string")
         : [],
       needs_review: t.needs_review,
+      impact_response: t.impact_response ?? null,
       used_fields: t.used_fields,
       caption_text: t.caption_text,
       poster_url: t.poster_url,
@@ -106,8 +107,28 @@ export function getEvent(id: string) {
       assignable: !!m.user_id,
     }));
     const viewerId = viewer?.user_id ?? null;
-    return { event, tasks: projectProgress(board), members, viewerId };
+    return {
+      event,
+      tasks: projectProgress(board),
+      members,
+      viewerId,
+      authUserId: user?.id ?? null,
+      viewerRole: viewer?.role ?? null,
+    };
   });
+}
+
+export async function getAuthUserId(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const db = await createClient();
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    return user?.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function eventChoices() {

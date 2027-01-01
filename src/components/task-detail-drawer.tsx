@@ -2,6 +2,7 @@
 
 import { Composer, Differences, Versions, Poster, useTaskDraft, stamp } from "./task-composer";
 import { Discussion, Delivery } from "./task-discussion";
+import { TaskImpactPanel } from "./task-impact-panel";
 import { useState } from "react";
 import {
   AlertCircle,
@@ -446,7 +447,32 @@ function TaskForm({
                 <div className="note warm">
                   <strong>Cần rà soát thông tin sự kiện</strong>
                   <p>{t.change || "Kiểm tra lại kết quả trước khi bàn giao."}</p>
-                  {!s.demo && <p>Chờ xác nhận thay đổi trong luồng rà soát sự kiện.</p>}
+                  {!s.demo && (
+                    <TaskImpactPanel
+                      eventId={event.id}
+                      task={t}
+                      canRespond={!s.dirty && access.owner}
+                      onUpdated={(updated) => {
+                        s.commitTask({
+                          ...t,
+                          needs_review: updated.needs_review,
+                          impact_response: updated.impact_response,
+                          blocker_note: updated.blocker_note,
+                          change_version: updated.change_version,
+                        });
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+              {!s.demo && !t.needs_review && t.impact_response && (
+                <div className="note">
+                  <TaskImpactPanel
+                    eventId={event.id}
+                    task={t}
+                    canRespond={false}
+                    onUpdated={() => {}}
+                  />
                 </div>
               )}
               {blocked && (
