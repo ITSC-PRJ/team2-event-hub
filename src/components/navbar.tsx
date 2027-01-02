@@ -8,6 +8,7 @@ import {
   Info,
   LayoutGrid,
   LogIn,
+  ListChecks,
   PanelLeft,
   PanelLeftClose,
   UserRound,
@@ -41,6 +42,7 @@ type Props = {
   extra?: string;
   profile?: ReactNode;
   count?: number;
+  active?: "my-tasks";
 };
 export function Navbar({
   children,
@@ -52,6 +54,7 @@ export function Navbar({
   extra,
   profile,
   count,
+  active,
 }: Props) {
   const [wide, change] = useState(false);
   const router = useRouter();
@@ -105,10 +108,16 @@ export function Navbar({
               <X />
             </button>
           </div>
-          <Link href={home} className={cn("side-link", !current && "on")}>
+          <Link href={home} className={cn("side-link", !current && !active && "on")}>
             <LayoutGrid />
             Sự kiện<small>{count ?? (choices.length || "")}</small>
           </Link>
+          {!demo && (
+            <Link href="/my-tasks" className={cn("side-link", active === "my-tasks" && "on")}>
+              <ListChecks />
+              My Tasks
+            </Link>
+          )}
           {menu}
           <span className="grow" />
           {profile ?? (

@@ -1,6 +1,7 @@
 "use client";
 import { pendingNotice } from "./task-discussion";
 import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import {
   Bell,
   BellRing,
@@ -384,6 +385,7 @@ export function EventBoard({
   viewerId,
 }: BoardProps) {
   const s = useSheet(initial, sample, onSampleChange);
+  const router = useRouter();
   const { event, tasks, members } = s.sheet;
   const profile = members.find((m) => m.id === s.profile);
   const avatar = (
@@ -467,7 +469,7 @@ export function EventBoard({
           <Expand />
           Xem nhanh
         </button>
-        <button onClick={() => s.show({ type: "progress" })}>
+        <button onClick={() => router.push(`/events/${event.id}/progress`)}>
           <ListChecks />
           Tiến độ
         </button>
